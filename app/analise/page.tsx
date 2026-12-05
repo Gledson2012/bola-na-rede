@@ -298,7 +298,7 @@ export default function AnalisePage() {
             <div
               key={item.label}
               className={cn(
-                "rounded-xl border bg-card px-2 py-2.5 text-center",
+                "rounded-2xl border bg-card px-2 py-3 text-center shadow-card",
                 item.live
                   ? "border-live/25 bg-live/[0.03]"
                   : item.highlight
@@ -345,7 +345,7 @@ export default function AnalisePage() {
 
       {/* Model Bet Slip Card */}
       {data?.slip && (
-        <section className="relative overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-b from-primary/[0.06] to-card p-4">
+        <section className="surface-strong relative overflow-hidden bg-gradient-to-b from-primary/[0.06] to-card p-4">
           <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-3">
             <div className="flex items-center gap-2">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 text-xs">

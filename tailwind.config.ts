@@ -91,9 +91,14 @@ const config: Config = {
         },
       },
       borderRadius: {
-        lg: "0.5rem",
-        md: "0.375rem",
-        sm: "0.25rem",
+        lg: "1rem",
+        md: "0.75rem",
+        sm: "0.5rem",
+      },
+      boxShadow: {
+        card: "0 1px 2px hsl(var(--foreground) / 0.05)",
+        lift: "0 12px 32px -16px hsl(var(--foreground) / 0.18)",
+        glow: "0 16px 40px -18px hsl(160 60% 20% / 0.55)",
       },
       keyframes: {
         "accordion-down": {

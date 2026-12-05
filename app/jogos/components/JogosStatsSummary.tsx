@@ -1,4 +1,5 @@
 import { memo } from "react"
+import { cn } from "@/lib/utils"
 
 interface JogosStatsSummaryProps {
   total: number
@@ -13,24 +14,31 @@ export const JogosStatsSummary = memo(function JogosStatsSummary({
   upcoming,
   finished,
 }: JogosStatsSummaryProps) {
+  const tiles = [
+    { label: "Total", value: total, tone: "text-foreground" },
+    { label: "Ao vivo", value: live, tone: "text-live", highlight: live > 0 },
+    { label: "Em breve", value: upcoming, tone: "text-foreground" },
+    { label: "Fim", value: finished, tone: "text-foreground" },
+  ] as const
+
   return (
-    <div className="grid grid-cols-4 gap-2 rounded-2xl border border-border/70 bg-card p-3 text-center">
-      <div>
-        <div className="text-[10px] font-semibold uppercase text-muted-foreground">Total</div>
-        <div className="text-sm font-black text-foreground">{total}</div>
-      </div>
-      <div>
-        <div className="text-[10px] font-semibold uppercase text-live">Ao vivo</div>
-        <div className="text-sm font-black text-live">{live}</div>
-      </div>
-      <div>
-        <div className="text-[10px] font-semibold uppercase text-muted-foreground">Em breve</div>
-        <div className="text-sm font-black text-foreground">{upcoming}</div>
-      </div>
-      <div>
-        <div className="text-[10px] font-semibold uppercase text-muted-foreground">Fim</div>
-        <div className="text-sm font-black text-foreground">{finished}</div>
-      </div>
+    <div className="surface-strong grid grid-cols-4 gap-1 p-2 text-center">
+      {tiles.map((tile) => (
+        <div
+          key={tile.label}
+          className={cn(
+            "rounded-2xl px-1 py-2.5",
+            "highlight" in tile && tile.highlight && "bg-live/[0.08] ring-1 ring-live/20"
+          )}
+        >
+          <div className={cn("tabular text-xl font-black leading-none", tile.tone)}>
+            {tile.value}
+          </div>
+          <div className="mt-1 text-[9px] font-black uppercase tracking-[0.12em] text-muted-foreground">
+            {tile.label}
+          </div>
+        </div>
+      ))}
     </div>
   )
 })

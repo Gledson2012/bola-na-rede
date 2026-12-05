@@ -162,22 +162,22 @@ export const Header = memo(function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 w-full border-b border-border/50 bg-background/85 shadow-[0_8px_24px_-16px_rgba(0,0,0,0.4)] backdrop-blur-xl">
         <div className="flex items-center justify-between gap-2 px-4 py-2.5 safe-area-top">
           <Link href="/" className="group flex min-w-0 items-center gap-2.5">
-            <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[0.8rem] bg-primary text-primary-foreground shadow-sm transition-transform group-active:scale-95">
+            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-primary text-primary-foreground shadow-glow transition-transform group-active:scale-95">
               <SoccerBallIcon className="h-5 w-5" />
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-[13px] font-black leading-none tracking-tight text-foreground">
+              <span className="block truncate text-[14px] font-black leading-none tracking-tight text-foreground">
                 Bola na Rede
               </span>
               <span className="mt-1 flex items-center gap-1.5 text-[10px] font-semibold leading-none text-muted-foreground">
                 {liveCount > 0 ? (
-                  <>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-live/10 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-live">
                     <span className="live-dot h-1.5 w-1.5" />
-                    {liveCount} {liveCount === 1 ? "jogo ao vivo" : "jogos ao vivo"}
-                  </>
+                    {liveCount} {liveCount === 1 ? "ao vivo" : "ao vivo"}
+                  </span>
                 ) : (
                   "Placares do dia"
                 )}
@@ -188,7 +188,7 @@ export const Header = memo(function Header() {
           <div className="flex flex-shrink-0 items-center gap-1">
             <button
               onClick={cycleTheme}
-              className="press flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="press flex h-9 w-9 items-center justify-center rounded-full border border-border/60 bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               title={`Tema: ${themeLabel} (clique para alterar)`}
               aria-label={`Tema: ${themeLabel}`}
             >
@@ -197,10 +197,10 @@ export const Header = memo(function Header() {
 
             <button
               onClick={handleOpenLeagues}
-              className="press inline-flex h-9 items-center gap-1.5 rounded-full border border-border/80 bg-card px-3 text-[11px] font-bold text-foreground transition-colors hover:border-primary/30"
+              className="press inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-3 text-[11px] font-black text-primary-foreground shadow-sm transition-colors hover:opacity-90"
               aria-label="Ver campeonatos"
             >
-              <Trophy className="h-3.5 w-3.5 text-primary" />
+              <Trophy className="h-3.5 w-3.5" />
               <span>Ligas</span>
             </button>
 

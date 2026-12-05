@@ -278,7 +278,7 @@ export default function NoticiasClient({
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Buscar jogador, clube ou assunto"
             aria-label="Buscar notícias"
-            className="h-10 w-full rounded-2xl border border-border/80 bg-card pl-10 pr-10 text-[12px] font-medium text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary/50"
+            className="h-11 w-full rounded-3xl border border-border/80 bg-card pl-10 pr-10 text-[12px] font-medium text-foreground shadow-card outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary/50 focus:shadow-lift"
           />
           {search && (
             <button

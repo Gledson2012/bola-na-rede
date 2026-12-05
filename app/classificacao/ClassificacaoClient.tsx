@@ -211,7 +211,7 @@ function ClassificacaoContent({
         <div
           role="tablist"
           aria-label="Visão da competição"
-          className="flex items-center gap-1 rounded-2xl border border-border/70 bg-muted/60 p-1 text-[11px] font-bold"
+          className="flex items-center gap-1 rounded-3xl border border-border/70 bg-background/90 p-1 text-[11px] font-bold shadow-card"
         >
           <button
             role="tab"
@@ -290,7 +290,7 @@ function ClassificacaoContent({
                 onChange={(e) => setTableSearch(e.target.value)}
                 placeholder="Filtrar clube na tabela"
                 aria-label="Filtrar clube na tabela"
-                className="h-10 w-full rounded-2xl border border-border/80 bg-card pl-10 pr-10 text-[12px] font-medium outline-none placeholder:text-muted-foreground/70 focus:border-primary/50"
+                className="h-11 w-full rounded-3xl border border-border/80 bg-card pl-10 pr-10 text-[12px] font-medium shadow-card outline-none placeholder:text-muted-foreground/70 focus:border-primary/50 focus:shadow-lift"
               />
               {tableSearch && (
                 <button

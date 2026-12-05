@@ -38,7 +38,7 @@ const TeamLine = memo(function TeamLine({
       <TeamLogo src={team.logo} name={team.name} size={18} />
       <span
         className={cn(
-          "min-w-0 flex-1 truncate text-[12.5px] leading-none",
+          "min-w-0 flex-1 truncate text-[13px] leading-none",
           isLoser ? "font-medium text-muted-foreground" : "font-bold text-foreground",
           isWinner && "font-black"
         )}
@@ -48,8 +48,12 @@ const TeamLine = memo(function TeamLine({
       {hasScore && (
         <span
           className={cn(
-            "tabular w-5 text-right text-[13px] leading-none",
-            isLive ? "font-black text-live" : isWinner ? "font-black text-foreground" : "font-bold text-muted-foreground"
+            "tabular flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-[16px] leading-none",
+            isLive
+              ? "bg-live/10 font-black text-live"
+              : isWinner
+                ? "bg-primary/10 font-black text-foreground"
+                : "font-bold text-muted-foreground"
           )}
         >
           {score}
@@ -92,13 +96,15 @@ export const MatchCard = memo(
     return (
       <div
         className={cn(
-          "group relative flex items-stretch overflow-hidden rounded-2xl border bg-card transition-all duration-150",
+          "group relative flex items-stretch overflow-hidden rounded-3xl border bg-card transition-all duration-150 hover:-translate-y-px hover:shadow-lift",
           isLive
-            ? "border-live/25 bg-live/[0.025]"
-            : "border-border/80 hover:border-primary/30 hover:shadow-sm"
+            ? "border-live/40 bg-live/[0.04] shadow-[0_8px_24px_-12px_rgba(220,38,38,0.45)]"
+            : "border-border/80 hover:border-primary/40"
         )}
       >
-        {isLive && <span className="absolute inset-y-2.5 left-0 w-[3px] rounded-r-full bg-live" />}
+        {isLive && (
+          <span className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-live via-live/70 to-transparent" aria-hidden="true" />
+        )}
 
         <Link
           href={`/jogos/${match.id}`}
@@ -109,14 +115,12 @@ export const MatchCard = memo(
           )}
         >
           {/* Horário / status */}
-          <div className="flex w-10 flex-shrink-0 flex-col items-center justify-center gap-1 text-center">
+          <div className="flex w-11 flex-shrink-0 flex-col items-center justify-center gap-1 text-center">
             {isLive ? (
-              <>
-                <span className="live-dot h-1.5 w-1.5" />
-                <span className="tabular text-[10px] font-black leading-none text-live">
-                  {match.minute ? `${match.minute}'` : "LIVE"}
-                </span>
-              </>
+              <span className="live-badge live-ring !px-2 !py-0.5 !text-[9px]">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+                {match.minute ? `${match.minute}'` : "LIVE"}
+              </span>
             ) : isFinished ? (
               <>
                 <span className="text-[9px] font-black uppercase leading-none text-muted-foreground">

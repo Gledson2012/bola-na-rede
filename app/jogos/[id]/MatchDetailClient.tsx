@@ -266,7 +266,7 @@ export default function MatchDetailClient({
         </div>
 
         {/* Hero Scoreboard Stadium Card */}
-        <div className="relative overflow-hidden rounded-[1.6rem] border border-primary/20 bg-[radial-gradient(130%_130%_at_10%_0%,#0f3d2b_0%,#082219_55%,#061a13_100%)] p-5 text-white shadow-lg">
+        <div className="hero-pitch relative overflow-hidden rounded-[1.75rem] p-5 text-white shadow-glow">
           <div className="pointer-events-none absolute -right-10 -top-16 h-44 w-44 rounded-full bg-primary/20 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-20 left-1/4 h-40 w-40 rounded-full bg-emerald-400/10 blur-3xl" />
 
@@ -281,7 +281,7 @@ export default function MatchDetailClient({
             </div>
 
             {isLive ? (
-              <span className="inline-flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-live px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-white shadow-sm">
+              <span className="live-badge live-ring">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
                 Ao vivo {match.minute ? `· ${match.minute}'` : ""}
               </span>
@@ -323,14 +323,14 @@ export default function MatchDetailClient({
               {hasScore ? (
                 <div className="flex items-center gap-2">
                   <span className={cn(
-                    "text-3xl sm:text-4xl font-black tabular-nums tracking-tight",
+                    "text-5xl font-black tabular-nums tracking-tight",
                     isLive ? "text-[#5ef0b0]" : "text-white"
                   )}>
                     {match.homeScore}
                   </span>
-                  <span className="text-white/40 text-lg font-light">-</span>
+                  <span className="text-white/40 text-xl font-light">-</span>
                   <span className={cn(
-                    "text-3xl sm:text-4xl font-black tabular-nums tracking-tight",
+                    "text-5xl font-black tabular-nums tracking-tight",
                     isLive ? "text-[#5ef0b0]" : "text-white"
                   )}>
                     {match.awayScore}
@@ -389,7 +389,7 @@ export default function MatchDetailClient({
         <div
           role="tablist"
           aria-label="Seções da partida"
-          className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-border/70 bg-muted/60 p-1 text-[11px] font-bold scrollbar-hide"
+          className="sticky top-[60px] z-20 flex items-center gap-1 overflow-x-auto rounded-3xl border border-border/70 bg-background/90 p-1 text-[11px] font-bold shadow-card backdrop-blur-xl scrollbar-hide"
         >
           <button
             role="tab"

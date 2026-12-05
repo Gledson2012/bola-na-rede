@@ -30,7 +30,7 @@ export function SegmentedControl<T extends string>({
       role="group"
       aria-label={ariaLabel}
       className={cn(
-        "flex items-center gap-0.5 overflow-x-auto rounded-2xl border border-border/70 bg-muted/60 p-1 scrollbar-hide",
+        "flex items-center gap-0.5 overflow-x-auto rounded-3xl border border-border/70 bg-muted/60 p-1 shadow-card scrollbar-hide",
         className
       )}
     >
@@ -43,7 +43,7 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(option.value)}
             aria-pressed={active}
             className={cn(
-              "flex min-w-0 flex-1 basis-0 items-center justify-center gap-1 rounded-xl px-1 py-2 text-[9.5px] font-bold leading-none transition-all",
+              "flex min-w-0 flex-1 basis-0 items-center justify-center gap-1 rounded-2xl px-1 py-2 text-[9.5px] font-bold leading-none transition-all",
               active
                 ? "bg-card text-foreground shadow-sm ring-1 ring-border/70"
                 : "text-muted-foreground hover:text-foreground"

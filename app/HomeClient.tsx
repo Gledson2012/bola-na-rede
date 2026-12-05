@@ -4,7 +4,9 @@ import { useMemo } from "react"
 import Link from "next/link"
 import { ErrorBoundary, ErrorFallback } from "@/components/ErrorBoundary"
 import { MatchCard } from "@/components/futebol/MatchCard"
-import { useDashboardSummary, useRecentMatches } from "@/lib/queries"
+import { useDashboardSummary, useRecentMatches, useTodayMatches, useTopScorers, useNews } from "@/lib/queries"
+import { TopScorers } from "@/components/futebol/TopScorers"
+import { NewsCard } from "@/components/futebol/NewsCard"
 import { mapApiMatchToMatch } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import {
@@ -16,6 +18,8 @@ import {
   Users,
   Trophy,
   Activity,
+  CalendarClock,
+  Medal,
 } from "lucide-react"
 import { SoccerBallIcon } from "@/components/icons/soccer-ball"
 import { ALL_COMPETITIONS } from "@/lib/competitions"
@@ -59,8 +63,8 @@ function StatTile({
           : "text-foreground"
 
   return (
-    <div className="surface flex flex-col gap-0.5 p-3">
-      <span className={cn("tabular text-xl font-black leading-none", toneClass)}>
+    <div className="surface-strong flex flex-col gap-0.5 p-3">
+      <span className={cn("tabular text-2xl font-black leading-none", toneClass)}>
         {value}
       </span>
       <span className="text-[9.5px] font-black uppercase tracking-[0.1em] text-muted-foreground">
@@ -98,6 +102,24 @@ export default function HomeClient({ initialSummary, initialRecent }: HomeClient
 
   const { data: recent = [], refetch: refetchRecent } = useRecentMatches(8, initialRecent)
 
+  // Próximos jogos do dia (`/matches/today`): a Home mostrava só o contador
+  // de agendados; agora lista os próximos 4 com card e horário.
+  const { data: todayMatches = [] } = useTodayMatches()
+  const upcomingMatches = useMemo(
+    () =>
+      todayMatches
+        .filter((match) => match.status === "upcoming")
+        .sort((a, b) => (a.date || "").localeCompare(b.date || ""))
+        .slice(0, 4),
+    [todayMatches]
+  )
+
+  // Artilharia do Brasileirão (`/standings/bra.1/top-scorers`) e a notícia
+  // mais recente (`/news`): novos destaques da Home, sem endpoint novo.
+  const { data: topScorers = [] } = useTopScorers("bra.1", 5)
+  const { data: news = [] } = useNews()
+  const featuredNews = news[0] ?? null
+
   const totals = summary?.totals
   // `liveMatches` chega no shape cru da API: mapear aqui mantém o cache do
   // React Query intacto e reaproveita a mesma conversão das outras telas.
@@ -125,7 +147,7 @@ export default function HomeClient({ initialSummary, initialRecent }: HomeClient
     >
       <div className="flex flex-col gap-5 pb-6 animate-in fade-in duration-300">
         {/* Hero */}
-        <div className="relative overflow-hidden rounded-[1.75rem] border border-primary/25 bg-[radial-gradient(130%_130%_at_10%_0%,#0f3d2b_0%,#082219_55%,#04120e_100%)] p-5 text-white shadow-xl">
+        <div className="hero-pitch relative overflow-hidden rounded-[1.75rem] p-5 text-white shadow-glow">
           <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-emerald-500/25 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-20 left-1/3 h-40 w-40 rounded-full bg-sky-400/10 blur-3xl" />
 
@@ -196,7 +218,7 @@ export default function HomeClient({ initialSummary, initialRecent }: HomeClient
         {/* Partidas ao vivo */}
         <section aria-label="Partidas ao vivo" className="space-y-2">
           <div className="flex items-center justify-between px-0.5">
-            <h2 className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-live">
+            <h2 className="section-title !text-live">
               <Radio className="h-3 w-3" />
               <span>Ao vivo agora</span>
             </h2>
@@ -229,11 +251,32 @@ export default function HomeClient({ initialSummary, initialRecent }: HomeClient
           )}
         </section>
 
+        {/* Próximos jogos */}
+        {upcomingMatches.length > 0 && (
+          <section aria-label="Próximos jogos" className="space-y-2">
+            <div className="flex items-center justify-between px-0.5">
+              <h2 className="section-title">
+                <CalendarClock className="h-3 w-3 text-primary" />
+                <span>Próximos jogos</span>
+              </h2>
+              <Link href="/jogos" className="flex items-center gap-0.5 text-[10px] font-bold text-primary hover:underline">
+                Ver todos
+                <ChevronRight className="h-3 w-3" />
+              </Link>
+            </div>
+            <div className="space-y-2">
+              {upcomingMatches.map((match) => (
+                <MatchCard key={`next-${match.id}`} match={match} showCompetition compact />
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Últimos resultados */}
         {recent.length > 0 && (
           <section aria-label="Últimos resultados" className="space-y-2">
             <div className="flex items-center justify-between px-0.5">
-              <h2 className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-muted-foreground">
+              <h2 className="section-title">
                 <Trophy className="h-3 w-3 text-primary" />
                 <span>Últimos resultados</span>
               </h2>
@@ -250,20 +293,42 @@ export default function HomeClient({ initialSummary, initialRecent }: HomeClient
           </section>
         )}
 
+        {/* Destaques: artilharia + notícia */}
+        {(topScorers.length > 0 || featuredNews) && (
+          <section aria-label="Destaques" className="space-y-2">
+            <div className="flex items-center justify-between px-0.5">
+              <h2 className="section-title">
+                <Medal className="h-3 w-3 text-warning" />
+                <span>Destaques</span>
+              </h2>
+              <Link href="/classificacao" className="flex items-center gap-0.5 text-[10px] font-bold text-primary hover:underline">
+                Ver tabela
+                <ChevronRight className="h-3 w-3" />
+              </Link>
+            </div>
+            {topScorers.length > 0 && (
+              <TopScorers scorers={topScorers} flag="🇧🇷" competitionName="Brasileirão" />
+            )}
+            {featuredNews && (
+              <NewsCard news={featuredNews} featured />
+            )}
+          </section>
+        )}
+
         {/* Atalhos */}
-        <section aria-label="Seções do app" className="grid grid-cols-3 gap-2">
+        <section aria-label="Seções do app" className="grid grid-cols-5 gap-1.5">
           {QUICK_LINKS.map((link) => {
             const Icon = link.icon
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className="surface surface-hover press flex flex-col items-center gap-1.5 p-3 text-center"
+                className="surface surface-hover press flex flex-col items-center gap-1 p-2.5 text-center"
               >
-                <span className={cn("flex h-9 w-9 items-center justify-center rounded-xl", link.tone)}>
-                  <Icon className="h-4.5 w-4.5 h-[18px] w-[18px]" />
+                <span className={cn("flex h-8 w-8 items-center justify-center rounded-xl", link.tone)}>
+                  <Icon className="h-4 w-4" />
                 </span>
-                <span className="text-[10.5px] font-black text-foreground">{link.label}</span>
+                <span className="text-[9.5px] font-black leading-none text-foreground">{link.label}</span>
               </Link>
             )
           })}

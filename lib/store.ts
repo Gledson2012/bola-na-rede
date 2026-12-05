@@ -237,7 +237,9 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set) => ({
-      theme: "system",
+      // Escuro como base: o visual do app foi desenhado para o modo escuro;
+      // o usuário pode trocar para claro/sistema no Header.
+      theme: "dark",
       setTheme: (theme: ThemeMode) => set({ theme }),
     }),
     {
