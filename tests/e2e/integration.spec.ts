@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
+import { gotoApp } from "./helpers"
 
 /**
  * Segunda bateria E2E: fluxos de fixação, busca e integração.
@@ -6,8 +7,7 @@ import { test, expect, type Page } from "@playwright/test"
  */
 
 test("fixa e desfixa uma partida, e ela aparece no topo dos fixados", async ({ page }) => {
-  await page.goto("/jogos")
-  await page.waitForLoadState("domcontentloaded")
+  await gotoApp(page, "/jogos")
 
   // Pega o primeiro card de partida com botão de fixar
   const pinButton = page.getByRole("button", { name: "Fixar partida" }).first()
@@ -33,8 +33,7 @@ test("fixa e desfixa uma partida, e ela aparece no topo dos fixados", async ({ p
 })
 
 test("busca por time ou liga filtra a lista", async ({ page }) => {
-  await page.goto("/jogos")
-  await page.waitForLoadState("domcontentloaded")
+  await gotoApp(page, "/jogos")
 
   // Digita no campo de busca
   await page.locator('input[type="search"]').fill("Vasco")
@@ -54,8 +53,7 @@ test("busca por time ou liga filtra a lista", async ({ page }) => {
 })
 
 test("ordenação por relação de horário, situação e liga", async ({ page }) => {
-  await page.goto("/jogos")
-  await page.waitForLoadState("domcontentloaded")
+  await gotoApp(page, "/jogos")
 
   // O select de ordenação tem id="games-sort" e está vinculado ao label
   // "Ordenar partidas". O seletor #games-sort é o mais direto e único.
@@ -82,23 +80,22 @@ test("barra lateral de navegação muda a página no mobile viewport", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto("/")
-  await page.waitForLoadState("domcontentloaded")
+  await gotoApp(page, "/")
 
   // Links da BottomNav (navegação inferior)
   const bottomNav = page.locator('nav[aria-label="Navegação principal"] a')
   await expect(bottomNav.first()).toBeVisible()
-  await expect(bottomNav.nth(0)).toHaveText("Jogos")
-  await expect(bottomNav.nth(1)).toHaveText("Análise")
-  await expect(bottomNav.nth(2)).toHaveText("Times")
-  await expect(bottomNav.nth(3)).toHaveText("Tabela")
-  await expect(bottomNav.nth(4)).toHaveText("Notícias")
-  await expect(bottomNav.nth(5)).toHaveText("Favoritos")
+  await expect(bottomNav.nth(0)).toHaveText("Início")
+  await expect(bottomNav.nth(1)).toHaveText("Jogos")
+  await expect(bottomNav.nth(2)).toHaveText("Análise")
+  await expect(bottomNav.nth(3)).toHaveText("Times")
+  await expect(bottomNav.nth(4)).toHaveText("Tabela")
+  await expect(bottomNav.nth(5)).toHaveText("Notícias")
+  await expect(bottomNav.nth(6)).toHaveText("Favoritos")
 })
 
 test("página de times renderiza e filtra por busca e preferidos", async ({ page }) => {
-  await page.goto("/times")
-  await page.waitForLoadState("domcontentloaded")
+  await gotoApp(page, "/times")
   await expect(page.getByRole("heading", { name: "Times" })).toBeVisible()
 
   // Filtro por "Meus Favoritos" - inicia vazio

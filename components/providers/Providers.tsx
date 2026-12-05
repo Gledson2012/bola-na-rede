@@ -77,7 +77,13 @@ function HydrationGate({ children }: { children: React.ReactNode }) {
   const isRestoringPersistedCache = useIsRestoring()
   const [hydrated, setHydrated] = useState(false)
 
-  useEffect(() => scheduleAfterHydration(() => setHydrated(true)), [])
+  useEffect(() =>
+    scheduleAfterHydration(() => {
+      setHydrated(true)
+      // Sinal para os testes E2E: interagir antes da hidratação perde o
+      // evento (um select controlado volta ao estado inicial do servidor).
+      document.documentElement.dataset.appReady = "true"
+    }), [])
 
   return (
     <IsRestoringProvider value={isRestoringPersistedCache || !hydrated}>

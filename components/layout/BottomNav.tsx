@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BarChart3, Users, Trophy, Newspaper, Heart } from "lucide-react"
+import { BarChart3, Users, Trophy, Newspaper, Heart, LayoutGrid } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useLiveMatches } from "@/lib/queries"
 import { SoccerBallIcon } from "@/components/icons/soccer-ball"
@@ -15,6 +15,7 @@ type NavItem = {
 }
 
 const navItems: NavItem[] = [
+  { href: "/", label: "Início", icon: LayoutGrid },
   { href: "/jogos", label: "Jogos", icon: SoccerBallIcon, live: true },
   { href: "/analise", label: "Análise", icon: BarChart3 },
   { href: "/times", label: "Times", icon: Users },
@@ -34,12 +35,14 @@ export function BottomNav() {
         aria-label="Navegação principal"
         className="pointer-events-auto mx-auto w-full max-w-lg px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
-        <div className="flex items-center gap-1 rounded-[1.35rem] border border-border/80 bg-background/90 p-1.5 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.35)] backdrop-blur-xl">
+        <div className="flex items-center gap-0.5 rounded-[1.35rem] border border-border/80 bg-background/90 p-1.5 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.35)] backdrop-blur-xl">
           {navItems.map((item) => {
             const isJogos = item.href === "/jogos"
-            const isActive = isJogos
-              ? pathname === "/jogos" || pathname === "/" || pathname.startsWith("/jogos/")
-              : pathname === item.href || pathname.startsWith(`${item.href}/`)
+            const isActive = item.href === "/"
+              ? pathname === "/"
+              : isJogos
+                ? pathname.startsWith("/jogos")
+                : pathname === item.href || pathname.startsWith(`${item.href}/`)
             const Icon = item.icon
 
             return (
@@ -48,7 +51,7 @@ export function BottomNav() {
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "press relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl py-2 text-[9px] font-bold transition-all",
+                  "press relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 py-2 text-[9px] font-bold transition-all",
                   isActive
                     ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"

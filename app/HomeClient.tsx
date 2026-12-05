@@ -1,0 +1,306 @@
+"use client"
+
+import { useMemo } from "react"
+import Link from "next/link"
+import { ErrorBoundary, ErrorFallback } from "@/components/ErrorBoundary"
+import { MatchCard } from "@/components/futebol/MatchCard"
+import { useDashboardSummary, useRecentMatches } from "@/lib/queries"
+import { mapApiMatchToMatch } from "@/lib/api"
+import { cn } from "@/lib/utils"
+import {
+  ChevronRight,
+  Radio,
+  RefreshCw,
+  Sparkles,
+  Newspaper,
+  Users,
+  Trophy,
+  Activity,
+} from "lucide-react"
+import { SoccerBallIcon } from "@/components/icons/soccer-ball"
+import { ALL_COMPETITIONS } from "@/lib/competitions"
+import type { DashboardSummary, Match } from "@/types"
+
+interface HomeClientProps {
+  initialSummary?: DashboardSummary | null
+  initialRecent?: Match[]
+}
+
+/** Data do resumo ("YYYY-MM-DD") em pt-BR, com dia da semana. */
+function formatSummaryDate(date?: string): string {
+  if (!date) return "Hoje"
+  const parsed = new Date(`${date}T12:00:00`)
+  if (Number.isNaN(parsed.getTime())) return "Hoje"
+  return new Intl.DateTimeFormat("pt-BR", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+  }).format(parsed)
+}
+
+function StatTile({
+  label,
+  value,
+  tone = "default",
+  hint,
+}: {
+  label: string
+  value: number | string
+  tone?: "default" | "live" | "primary" | "warning"
+  hint?: string
+}) {
+  const toneClass =
+    tone === "live"
+      ? "text-live"
+      : tone === "primary"
+        ? "text-primary"
+        : tone === "warning"
+          ? "text-warning"
+          : "text-foreground"
+
+  return (
+    <div className="surface flex flex-col gap-0.5 p-3">
+      <span className={cn("tabular text-xl font-black leading-none", toneClass)}>
+        {value}
+      </span>
+      <span className="text-[9.5px] font-black uppercase tracking-[0.1em] text-muted-foreground">
+        {label}
+      </span>
+      {hint && <span className="text-[9px] text-muted-foreground/70">{hint}</span>}
+    </div>
+  )
+}
+
+const QUICK_LINKS = [
+  { href: "/jogos", label: "Jogos", icon: SoccerBallIcon, tone: "bg-primary/10 text-primary" },
+  { href: "/analise", label: "Análise", icon: Activity, tone: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+  { href: "/classificacao", label: "Tabela", icon: Trophy, tone: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+  { href: "/times", label: "Times", icon: Users, tone: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
+  { href: "/noticias", label: "Notícias", icon: Newspaper, tone: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
+]
+
+/**
+ * Home do app: visão agregada do dia.
+ *
+ * Os totais vêm de `/dashboard/summary` (uma chamada para tudo), as partidas
+ * em andamento atualizam a cada minuto e os últimos resultados completam o
+ * panorama. Sem dado da fonte, a tela degrada para os atalhos — nunca fica
+ * vazia só porque o upstream oscilou.
+ */
+export default function HomeClient({ initialSummary, initialRecent }: HomeClientProps) {
+  const {
+    data: summary,
+    isPending: summaryPending,
+    error: summaryError,
+    refetch: refetchSummary,
+    isRefetching,
+  } = useDashboardSummary(initialSummary)
+
+  const { data: recent = [], refetch: refetchRecent } = useRecentMatches(8, initialRecent)
+
+  const totals = summary?.totals
+  // `liveMatches` chega no shape cru da API: mapear aqui mantém o cache do
+  // React Query intacto e reaproveita a mesma conversão das outras telas.
+  const liveMatches = useMemo(
+    () => (summary?.liveMatches ?? []).map(mapApiMatchToMatch),
+    [summary]
+  )
+
+  const handleRefresh = () => {
+    refetchSummary()
+    refetchRecent()
+  }
+
+  return (
+    <ErrorBoundary
+      fallback={(reset) => (
+        <ErrorFallback
+          message="Erro ao carregar a página inicial"
+          onRetry={() => {
+            reset()
+            handleRefresh()
+          }}
+        />
+      )}
+    >
+      <div className="flex flex-col gap-5 pb-6 animate-in fade-in duration-300">
+        {/* Hero */}
+        <div className="relative overflow-hidden rounded-[1.75rem] border border-primary/25 bg-[radial-gradient(130%_130%_at_10%_0%,#0f3d2b_0%,#082219_55%,#04120e_100%)] p-5 text-white shadow-xl">
+          <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-emerald-500/25 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-20 left-1/3 h-40 w-40 rounded-full bg-sky-400/10 blur-3xl" />
+
+          <div className="relative z-10 space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-300 backdrop-blur-md">
+                <Sparkles className="h-3 w-3" />
+                <span>Visão do dia</span>
+              </div>
+
+              <button
+                onClick={handleRefresh}
+                disabled={isRefetching}
+                aria-label="Atualizar resumo"
+                title="Atualizar resumo"
+                className="press flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/80 transition-colors hover:bg-white/20 disabled:opacity-60"
+              >
+                <RefreshCw className={cn("h-3.5 w-3.5", isRefetching && "animate-spin")} />
+              </button>
+            </div>
+
+            <div className="space-y-1">
+              <h1 className="text-2xl font-black tracking-tight">Bola na Rede</h1>
+              <p className="text-[11px] font-medium capitalize text-white/70">
+                {formatSummaryDate(summary?.date)}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              {summaryPending && !summary ? (
+                <span className="h-6 w-40 animate-pulse rounded-full bg-white/10" />
+              ) : totals ? (
+                <>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white/90">
+                    <SoccerBallIcon className="h-3 w-3" />
+                    <span className="tabular">{totals.matches}</span> jogos hoje
+                  </span>
+                  {totals.live > 0 && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-live px-2.5 py-1 text-[11px] font-black text-white shadow-sm">
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+                      <span className="tabular">{totals.live}</span> ao vivo
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span className="text-[11px] font-semibold text-white/60">
+                  {summaryError
+                    ? "Resumo indisponível no momento"
+                    : "Carregando o resumo do dia…"}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Totais do dia */}
+        {totals && (
+          <section aria-label="Totais do dia" className="grid grid-cols-3 gap-2">
+            <StatTile label="Ao vivo" value={totals.live} tone={totals.live > 0 ? "live" : "default"} />
+            <StatTile label="Encerrados" value={totals.finished} tone="primary" />
+            <StatTile label="Agendados" value={totals.upcoming} tone="warning" />
+            <StatTile label="Ligas" value={totals.competitions} />
+            <StatTile label="Países" value={totals.countries} />
+            <StatTile label="Total" value={totals.matches} hint="partidas" />
+          </section>
+        )}
+
+        {/* Partidas ao vivo */}
+        <section aria-label="Partidas ao vivo" className="space-y-2">
+          <div className="flex items-center justify-between px-0.5">
+            <h2 className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-live">
+              <Radio className="h-3 w-3" />
+              <span>Ao vivo agora</span>
+            </h2>
+            <Link href="/jogos" className="flex items-center gap-0.5 text-[10px] font-bold text-primary hover:underline">
+              Ver todos
+              <ChevronRight className="h-3 w-3" />
+            </Link>
+          </div>
+
+          {liveMatches.length > 0 ? (
+            <div className="space-y-2">
+              {liveMatches.slice(0, 4).map((match) => (
+                <MatchCard key={match.id} match={match} showCompetition />
+              ))}
+            </div>
+          ) : (
+            <div className="surface flex items-center gap-3 p-4">
+              <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-muted">
+                <Radio className="h-4 w-4 text-muted-foreground" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-black text-foreground">
+                  Nenhuma partida em andamento
+                </p>
+                <p className="text-[10px] text-muted-foreground">
+                  Os placares ao vivo aparecem aqui assim que os jogos começarem.
+                </p>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Últimos resultados */}
+        {recent.length > 0 && (
+          <section aria-label="Últimos resultados" className="space-y-2">
+            <div className="flex items-center justify-between px-0.5">
+              <h2 className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-muted-foreground">
+                <Trophy className="h-3 w-3 text-primary" />
+                <span>Últimos resultados</span>
+              </h2>
+              <Link href="/jogos" className="flex items-center gap-0.5 text-[10px] font-bold text-primary hover:underline">
+                Ver todos
+                <ChevronRight className="h-3 w-3" />
+              </Link>
+            </div>
+            <div className="space-y-2">
+              {recent.slice(0, 6).map((match) => (
+                <MatchCard key={`recent-${match.id}`} match={match} showCompetition compact />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Atalhos */}
+        <section aria-label="Seções do app" className="grid grid-cols-3 gap-2">
+          {QUICK_LINKS.map((link) => {
+            const Icon = link.icon
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="surface surface-hover press flex flex-col items-center gap-1.5 p-3 text-center"
+              >
+                <span className={cn("flex h-9 w-9 items-center justify-center rounded-xl", link.tone)}>
+                  <Icon className="h-4.5 w-4.5 h-[18px] w-[18px]" />
+                </span>
+                <span className="text-[10.5px] font-black text-foreground">{link.label}</span>
+              </Link>
+            )
+          })}
+        </section>
+
+        {/* Ligas em destaque */}
+        <section aria-label="Ligas em destaque" className="surface p-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-[10px] font-black uppercase tracking-[0.12em] text-muted-foreground">
+              Ligas em destaque
+            </h3>
+            <Link href="/classificacao" className="text-[10px] font-bold text-primary hover:underline">
+              Ver todas →
+            </Link>
+          </div>
+
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {ALL_COMPETITIONS.slice(0, 6).map((c) => (
+              <Link
+                key={c.id}
+                href={`/classificacao?league=${c.id}`}
+                className="press flex items-center gap-2 rounded-xl border border-border/70 bg-muted/30 p-2.5 transition-colors hover:bg-muted"
+              >
+                <span className="text-lg">{c.flag}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[11px] font-bold text-foreground">
+                    {c.shortName}
+                  </span>
+                  <span className="block truncate text-[9px] text-muted-foreground">
+                    {c.country}
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      </div>
+    </ErrorBoundary>
+  )
+}

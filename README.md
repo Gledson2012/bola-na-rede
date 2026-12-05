@@ -20,7 +20,8 @@ Aplicativo mobile de futebol desenvolvido com **Next.js 16 (App Router, Turbopac
 ```
 app/
 ├── layout.tsx              # Layout raiz com Header e BottomNav
-├── page.tsx                # Redireciona para /jogos
+├── page.tsx                # Home (dashboard do dia, renderizada no servidor)
+├── HomeClient.tsx          # Totais, jogos ao vivo, últimos resultados e atalhos
 ├── error.tsx               # Erro global da aplicação
 ├── loading.tsx             # Loading global
 ├── not-found.tsx           # Página 404
@@ -32,14 +33,15 @@ app/
 │   ├── live-monitor/        # Monitor protegido por segredo de cron
 │   └── push/                # Configuração e inscrições Web Push
 ├── jogos/page.tsx          # Lista de jogos com filtros
-├── jogos/[id]/page.tsx     # Detalhe da partida (lances e classificação)
+├── jogos/[id]/page.tsx     # Detalhe da partida (lances, números, probabilidades e classificação)
 ├── times/page.tsx          # Times
-├── times/[id]/page.tsx     # Detalhe do time
-├── classificacao/page.tsx  # Tabela de classificação
+├── times/[id]/page.tsx     # Detalhe do time (com estatísticas da temporada)
+├── classificacao/page.tsx  # Tabela de classificação e artilharia
 └── noticias/page.tsx       # Notícias
 components/
 ├── analise/                # Painel de análise e backtest
-├── futebol/                # MatchCard, TeamCard, LeagueTable, NewsCard
+├── futebol/                # MatchCard, TeamCard, LeagueTable, NewsCard,
+│                           # MatchStatsPanel, WinProbabilityPanel, TopScorers
 ├── layout/                 # Header, BottomNav
 ├── live/                   # Controle de alertas de partidas
 ├── providers/              # React Query + reidratação do Zustand
@@ -51,6 +53,7 @@ lib/
 ├── api.ts                  # Cliente da API (com timeout) + mapeadores
 ├── backtest-cache.ts       # Cache compartilhado (Redis) do backtest
 ├── backtest.ts             # Avaliação retrospectiva das probabilidades
+├── cache-strategies.ts     # Políticas de refetch/stale por tipo de dado
 ├── competitions.ts         # Metadados das competições
 ├── concurrency.ts          # Execução paralela com limite
 ├── dates.ts                # Datas de calendário no fuso do app (America/Sao_Paulo)
@@ -69,7 +72,7 @@ lib/
 ├── utils.ts                # cn, formatadores e utilitários
 ├── web-push.ts             # Inscrições e envio de notificações
 └── *.test.ts               # Testes das regras de domínio (Vitest)
-types/index.ts              # Tipos globais (Team, Match, Standing, News)
+types/index.ts              # Tipos globais (Team, Match, Standing, News, MatchStat…)
 public/                     # Ícones PWA, página offline e service worker
 .github/workflows/          # CI e agendamento do monitor a cada 5 minutos
 ```
@@ -132,8 +135,20 @@ limites; por isso, nenhum alerta deve ser tratado como instantâneo ou garantido
 > (sem data) — nesse caso a data fica fabricada com "hoje" e marcada como tal
 > (`Match.dateIsReal === false`), e nada pode ser ordenado por ela; o histórico
 > (`/matches?date=`) continua sendo a fonte do dia real. Também reporta o
-> minuto da partida em **segundos** (convertido em `lib/api.ts`) e não fornece
-> estatísticas, escalações ou histórico de confrontos.
+> minuto da partida em **segundos** (convertido em `lib/api.ts`). Não fornece
+> escalações nem histórico de confronto detalhado.
+>
+> A fonte **fornece** estatísticas de partida (`/matches/{id}/stats`), a
+> probabilidade 1X2 (`/matches/{id}/probabilities`), a artilharia
+> (`/standings/{id}/top-scorers`), o resumo agregado do dia
+> (`/dashboard/summary`), os últimos resultados (`/matches/recent`) e as
+> estatísticas de temporada do clube (`/teams/{id}/stats`). A API responde com
+> envelope `{ code, message, data, count }` em parte das rotas e com o valor
+> puro nas demais — `lib/api-envelope.ts` normaliza os dois formatos.
+>
+> Nem toda partida tem estatísticas ou probabilidade publicadas (a fonte pode
+> devolver lista vazia ou `404`); a UI trata esses casos como "sem dados" e
+> esconde a aba correspondente em vez de mostrar zeros fabricados.
 
 ## ▶️ Como rodar
 

@@ -146,6 +146,77 @@ export interface News {
 
 export type Tab = "jogos" | "times" | "classificacao" | "noticias"
 
+/**
+ * Estatística de confronto vinda de `/matches/{id}/stats`.
+ *
+ * Os valores chegam como string ("43.3" de posse, "4" de finalizações):
+ * a UI formata, mas o domínio guarda o valor cru para não perder precisão.
+ */
+export interface MatchStat {
+  name: string
+  home: string
+  away: string
+}
+
+/** Probabilidade 1X2 de `/matches/{id}/probabilities` (percentuais). */
+export interface WinProbability {
+  matchId: string
+  homeTeam: string
+  awayTeam: string
+  probabilities: {
+    homeWin: number
+    draw: number
+    awayWin: number
+  }
+}
+
+/** Artilheiro de `/standings/{id}/top-scorers`. */
+export interface TopScorer {
+  id: string
+  name: string
+  club: string
+  nationalTeam?: string | null
+  position?: string | null
+  number?: number | null
+  age?: number | null
+  photo?: string | null
+}
+
+/** Contadores agregados de `/dashboard/summary`. */
+export interface DashboardTotals {
+  matches: number
+  live: number
+  finished: number
+  upcoming: number
+  countries: number
+  competitions: number
+}
+
+/** Resumo do dia: totais + partidas em andamento. */
+export interface DashboardSummary {
+  date: string
+  totals: DashboardTotals
+  liveMatches: ApiMatch[]
+}
+
+/** Estatística da temporada de `/teams/{id}/stats`. */
+export interface TeamSeasonStats {
+  teamId: string
+  matchesPlayed: number
+  wins: number
+  draws: number
+  losses: number
+  goalsFor: number
+  goalsAgainst: number
+  goalDifference: number
+  points: number
+  form: string
+  homeRecord: { wins: number; draws: number; losses: number }
+  awayRecord: { wins: number; draws: number; losses: number }
+  winRate: number
+  pointsPerGame: number
+}
+
 /** Partida resumida, usada para vincular notícias a jogos. */
 export interface RelatedMatch {
   id: string

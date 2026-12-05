@@ -1,15 +1,15 @@
 import { test, expect, type Page } from "@playwright/test"
+import { gotoApp } from "./helpers"
 
 // URL base definida pelo playwright.config (BASE_URL, default :3000)
 
 test("home renderiza e navega com a barra de conteúdo", async ({ page }) => {
-  await page.goto("/")
-  await page.waitForLoadState("domcontentloaded")
+  await gotoApp(page, "/")
   // Título da aplicação
   await expect(page.locator("h1")).toHaveText("Bola na Rede")
-  // Botão principal: "Ver Jogos de Hoje"
+  // Atalho rápido para a lista de jogos (grade de seções)
   await expect(
-    page.getByRole("link", { name: "Ver Jogos de Hoje" })
+    page.getByRole("link", { name: "Jogos", exact: true }).first()
   ).toBeVisible()
   // Link de pular conteúdo
   await expect(page.locator('a[href="#conteudo"]')).toBeVisible()
@@ -20,8 +20,7 @@ test("home renderiza e navega com a barra de conteúdo", async ({ page }) => {
 })
 
 test("página de jogos renderiza lista e filtros", async ({ page }) => {
-  await page.goto("/jogos")
-  await page.waitForLoadState("domcontentloaded")
+  await gotoApp(page, "/jogos")
   await expect(
     page.getByRole("heading", { name: "Jogos" })
   ).toBeVisible()
@@ -35,8 +34,7 @@ test("página de jogos renderiza lista e filtros", async ({ page }) => {
 })
 
 test("página de análise renderiza cabeçalho e seções", async ({ page }) => {
-  await page.goto("/analise")
-  await page.waitForLoadState("domcontentloaded")
+  await gotoApp(page, "/analise")
   await expect(
     page.getByRole("heading", { name: "Análise" })
   ).toBeVisible()
@@ -57,8 +55,7 @@ test("página de análise renderiza cabeçalho e seções", async ({ page }) => 
 })
 
 test("página de classificação renderiza tabela", async ({ page }) => {
-  await page.goto("/classificacao")
-  await page.waitForLoadState("domcontentloaded")
+  await gotoApp(page, "/classificacao")
   // O <h1> é o nome da liga (padrão: Brasileirão)
   await expect(
     page.getByRole("heading", { name: "Brasileirão Série A" })
@@ -70,8 +67,7 @@ test("página de classificação renderiza tabela", async ({ page }) => {
 })
 
 test("página de notícias renderiza e navega", async ({ page }) => {
-  await page.goto("/noticias")
-  await page.waitForLoadState("domcontentloaded")
+  await gotoApp(page, "/noticias")
   await expect(
     page.getByRole("heading", { name: "Notícias" })
   ).toBeVisible()
@@ -86,8 +82,7 @@ test("rota 404 retorna página não encontrada", async ({ page }) => {
 })
 
 test("navegação por teclado (F/R/1–5) funciona", async ({ page }) => {
-  await page.goto("/jogos")
-  await page.waitForLoadState("domcontentloaded")
+  await gotoApp(page, "/jogos")
   // Foco na página (body) para o atalho funcionar
   await page.click("body")
   // F = focarmos no input de busca
@@ -107,8 +102,7 @@ test("navegação por teclado (F/R/1–5) funciona", async ({ page }) => {
 test("página raiz entrega HTML mesmo sem recursos upstream", async ({ page }) => {
   // O app degrada com UI limpa se o upstream estiver offline; validamos
   // que a rota responde e entrega HTML.
-  await page.goto("/")
-  await page.waitForLoadState("domcontentloaded")
+  await gotoApp(page, "/")
   await expect(
     page.getByRole("heading", { name: "Bola na Rede" })
   ).toBeVisible()

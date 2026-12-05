@@ -5,6 +5,21 @@
  * no comportamento esperado de cada recurso.
  */
 
+/**
+ * Forma de uma estratégia condicional.
+ *
+ * Anotada porque `as const` não propaga literais para o tipo de retorno de
+ * uma função: sem isso `refetchInterval` vira `number | boolean` e o
+ * React Query recusa a opção (`boolean` não é aceito, só `false`).
+ */
+interface MatchStatsStrategy {
+  refetchInterval: number | false
+  staleTime: number
+  gcTime: number
+  refetchOnWindowFocus: boolean
+  refetchOnReconnect: boolean
+}
+
 export const cacheStrategies = {
   /**
    * Partidas ao vivo: atualização frequente e precisa
@@ -105,6 +120,47 @@ export const cacheStrategies = {
     staleTime: 60_000,
     gcTime: 600_000,
     retry: 1,
+    refetchOnWindowFocus: false,
+  },
+
+  /**
+   * Resumo do dashboard: quase em tempo real, alimenta a home
+   */
+  dashboard: {
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+    gcTime: 600_000,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+  },
+
+  /**
+   * Estatísticas e probabilidades da partida: mudam durante o jogo
+   */
+  matchStats: (isLive: boolean): MatchStatsStrategy => ({
+    refetchInterval: isLive ? 30_000 : false,
+    staleTime: isLive ? 15_000 : 10 * 60_000,
+    gcTime: 600_000,
+    refetchOnWindowFocus: isLive,
+    refetchOnReconnect: true,
+  }),
+
+  /**
+   * Artilharia e estatísticas de clube: dados de temporada, cache longo
+   */
+  scorers: {
+    staleTime: 30 * 60_000,
+    gcTime: 4 * 60 * 60_000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  },
+
+  /**
+   * Resultados recentes: mudam poucas vezes por dia
+   */
+  recentMatches: {
+    staleTime: 10 * 60_000,
+    gcTime: 60 * 60_000,
     refetchOnWindowFocus: false,
   },
 } as const

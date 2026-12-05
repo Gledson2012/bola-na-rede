@@ -23,7 +23,7 @@ export default function JogosClient({
 }: {
   initialMatches: Match[]
 }) {
-  const { data: matches = [], isLoading, error, refetch, isRefetching } =
+  const { data: matches = [], isPending, error, refetch, isRefetching } =
     useGlobalMatches(initialMatches)
   const { favorites, pinnedMatches, pinnedLeagues, togglePinnedLeague } = useFavorites()
 
@@ -88,7 +88,9 @@ export default function JogosClient({
     )
   }
 
-  if (isLoading) {
+  // `isPending` cobre o estado sem dados (inclusive no SSR, onde não há fetch
+  // em andamento e `isLoading` chega `false`).
+  if (isPending) {
     return (
       <ErrorBoundary
         fallback={(reset) => (

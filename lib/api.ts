@@ -8,6 +8,11 @@ import type {
   MatchEvent,
   News,
   Standing,
+  MatchStat,
+  WinProbability,
+  TopScorer,
+  DashboardSummary,
+  TeamSeasonStats,
 } from "@/types"
 import {
   localizeCompetition,
@@ -158,9 +163,38 @@ export const api = {
   matchesGlobal: () => fetchApi<ApiMatch[]>("/matches/global"),
   matchById: (id: string) => fetchApi<ApiMatchDetails>(`/matches/${id}`),
 
+  /** Resultados já encerrados, mais recentes primeiro. */
+  matchesRecent: (limit = 12) => fetchApi<ApiMatch[]>(`/matches/recent?limit=${limit}`),
+  matchStats: (id: string) => fetchApi<MatchStat[]>(`/matches/${id}/stats`),
+  matchProbabilities: (id: string) =>
+    fetchApi<WinProbability>(`/matches/${id}/probabilities`),
+
+  /** Visão agregada do dia: contadores + partidas em andamento. */
+  dashboardSummary: () => fetchApi<DashboardSummary>("/dashboard/summary"),
+
   competitions: () => fetchApi<CompetitionDto[]>("/competitions"),
   competitionTable: (id: string) =>
     fetchApi<ApiStanding[]>(`/competitions/${id}/table`),
+  /** Artilharia da competição (fonte oficial do campeonato). */
+  topScorers: (id: string, limit = 10) =>
+    fetchApi<TopScorer[]>(`/standings/${id}/top-scorers?limit=${limit}`),
+
+  /** Estatísticas acumuladas da temporada do clube. */
+  teamSeasonStats: (id: string) => fetchApi<TeamSeasonStats>(`/teams/${id}/stats`),
+
+  /**
+   * Partidas dos times e ligas favoritos.
+   *
+   * Os IDs chegam como listas separadas por vírgula; sem parâmetro a fonte
+   * devolve a agenda geral do dia.
+   */
+  favoritesMatches: (teamIds: string[] = [], competitionIds: string[] = []) => {
+    const params = new URLSearchParams()
+    if (teamIds.length > 0) params.set("teams", teamIds.join(","))
+    if (competitionIds.length > 0) params.set("competitions", competitionIds.join(","))
+    const query = params.toString()
+    return fetchApi<ApiMatch[]>(`/favorites/matches${query ? `?${query}` : ""}`)
+  },
 
   news: () => fetchApi<ApiNews[]>("/news"),
   newsCategories: () => fetchApi<NewsCategoryDto[]>("/news/categories"),

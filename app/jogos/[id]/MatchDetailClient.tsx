@@ -6,12 +6,20 @@ import Image from "next/image"
 import { ErrorBoundary, ErrorFallback } from "@/components/ErrorBoundary"
 import { MatchDetailSkeleton } from "@/components/Skeleton"
 import { Toast } from "@/components/ui/toast"
-import { useMatch, useCompetitionTable, useFavorites } from "@/lib/queries"
+import { MatchStatsPanel } from "@/components/futebol/MatchStatsPanel"
+import { WinProbabilityPanel } from "@/components/futebol/WinProbabilityPanel"
+import {
+  useMatch,
+  useCompetitionTable,
+  useMatchStats,
+  useMatchProbabilities,
+  useFavorites,
+} from "@/lib/queries"
 import { useToast } from "@/lib/use-toast"
 import { copyToClipboard } from "@/lib/utils"
 import {
   ArrowLeft, Clock, Trophy, MapPin, Share2, Star, Bell,
-  ShieldAlert, CheckCircle2, Info
+  ShieldAlert, CheckCircle2, Info, Activity, Target
 } from "lucide-react"
 import { cn, formatTime, matchDayLabel } from "@/lib/utils"
 import {
@@ -19,11 +27,36 @@ import {
   localizeEventDetail,
   localizeEventType,
 } from "@/lib/pt-br"
-import type { MatchDetail, MatchEvent } from "@/types"
+import type { MatchDetail, MatchEvent, MatchStat, WinProbability } from "@/types"
 
 interface MatchDetailClientProps {
   id: string
   initialMatch: MatchDetail | null
+  initialStats?: MatchStat[]
+  initialProbability?: WinProbability | null
+}
+
+/** Abas do centro da partida. Nem toda fonte preenche todas. */
+type TabKey = "lances" | "stats" | "prob" | "tabela"
+
+interface TabAvailability {
+  hasStats: boolean
+  hasProbability: boolean
+  hasTable: boolean
+}
+
+/**
+ * Escolhe a aba visível quando a selecionada deixou de ter dados.
+ *
+ * A ordem de preferência mantém o usuário na seção mais próxima da que ele
+ * pediu: sem classificação cai para as estatísticas, sem estatísticas cai
+ * para os lances. Nunca devolve uma aba que não está no seletor.
+ */
+function deriveActiveTab(selected: TabKey, availability: TabAvailability): TabKey {
+  if (selected === "tabela" && !availability.hasTable) return "lances"
+  if (selected === "stats" && !availability.hasStats) return "lances"
+  if (selected === "prob" && !availability.hasProbability) return "lances"
+  return selected
 }
 
 function DetailTeamLogo({ src, alt, name, size = 64 }: { src?: string; alt: string; name: string; size?: number }) {
@@ -59,21 +92,39 @@ function DetailTeamLogo({ src, alt, name, size = 64 }: { src?: string; alt: stri
 export default function MatchDetailClient({
   id,
   initialMatch,
+  initialStats,
+  initialProbability,
 }: MatchDetailClientProps) {
-  const { data: match, isLoading, error, refetch } = useMatch(
+  const { data: match, isPending, error, refetch } = useMatch(
     id,
     initialMatch ?? undefined
   )
   const { data: tableData = [] } = useCompetitionTable(match?.competitionId)
   const { isPinnedMatch, togglePinnedMatch, hasReminder, toggleReminder } = useFavorites()
 
-  const [selectedTab, setSelectedTab] = useState<"lances" | "tabela">("lances")
+  const isLiveMatch = match?.status === "live"
+  const { data: matchStats = [] } = useMatchStats(
+    id,
+    !!isLiveMatch,
+    !!match,
+    initialStats
+  )
+  const { data: probability } = useMatchProbabilities(
+    id,
+    !!match,
+    initialProbability
+  )
+
+  const [selectedTab, setSelectedTab] = useState<TabKey>("lances")
   const { message: toastMessage, show: showToast } = useToast()
 
-  // Se a tabela esvaziar (refetch sem dados), a aba "Classificação" some do
+  // Se uma aba condicional perder os dados (refetch vazio), ela some do
   // seletor. Derivar a aba ativa evita um efeito de correção de estado.
-  const activeTab: "lances" | "tabela" =
-    selectedTab === "tabela" && tableData.length === 0 ? "lances" : selectedTab
+  const activeTab: TabKey = deriveActiveTab(selectedTab, {
+    hasStats: matchStats.length > 0,
+    hasProbability: !!probability,
+    hasTable: tableData.length > 0,
+  })
 
   const handleShare = async () => {
     const title = match ? `${match.homeTeam.name} x ${match.awayTeam.name}` : "Partida"
@@ -98,7 +149,10 @@ export default function MatchDetailClient({
     showToast(copied ? "Link da partida copiado! 📋" : "Não foi possível copiar o link.")
   }
 
-  if (isLoading) {
+  // `isPending` em vez de `isLoading`: no SSR não há fetch em andamento, e
+  // `isLoading` já chega `false` — a tela mostrava "Partida não encontrada"
+  // antes mesmo de a busca começar.
+  if (isPending) {
     return (
       <ErrorBoundary fallback={(reset) => (<ErrorFallback message="Erro ao carregar partida" onRetry={() => { reset(); refetch() }} />)}>
         <div className="flex-1 space-y-4 py-3">
@@ -335,7 +389,7 @@ export default function MatchDetailClient({
         <div
           role="tablist"
           aria-label="Seções da partida"
-          className="flex items-center gap-1 rounded-2xl border border-border/70 bg-muted/60 p-1 text-xs font-bold"
+          className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-border/70 bg-muted/60 p-1 text-[11px] font-bold scrollbar-hide"
         >
           <button
             role="tab"
@@ -344,7 +398,7 @@ export default function MatchDetailClient({
             id="tab-btn-lances"
             onClick={() => setSelectedTab("lances")}
             className={cn(
-              "flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 transition-all",
+              "flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 transition-all",
               activeTab === "lances"
                 ? "bg-card text-foreground shadow-sm ring-1 ring-border/70"
                 : "text-muted-foreground hover:text-foreground"
@@ -359,6 +413,44 @@ export default function MatchDetailClient({
             )}
           </button>
 
+          {matchStats.length > 0 && (
+            <button
+              role="tab"
+              aria-selected={activeTab === "stats"}
+              aria-controls="tab-stats"
+              id="tab-btn-stats"
+              onClick={() => setSelectedTab("stats")}
+              className={cn(
+                "flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 transition-all",
+                activeTab === "stats"
+                  ? "bg-card text-foreground shadow-sm ring-1 ring-border/70"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Activity className="h-3.5 w-3.5" />
+              <span>Números</span>
+            </button>
+          )}
+
+          {probability && (
+            <button
+              role="tab"
+              aria-selected={activeTab === "prob"}
+              aria-controls="tab-prob"
+              id="tab-btn-prob"
+              onClick={() => setSelectedTab("prob")}
+              className={cn(
+                "flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 transition-all",
+                activeTab === "prob"
+                  ? "bg-card text-foreground shadow-sm ring-1 ring-border/70"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Target className="h-3.5 w-3.5" />
+              <span>Prob.</span>
+            </button>
+          )}
+
           {tableData.length > 0 && (
             <button
               role="tab"
@@ -367,17 +459,53 @@ export default function MatchDetailClient({
               id="tab-btn-tabela"
               onClick={() => setSelectedTab("tabela")}
               className={cn(
-                "flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 transition-all",
+                "flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 transition-all",
                 activeTab === "tabela"
                   ? "bg-card text-foreground shadow-sm ring-1 ring-border/70"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
               <Trophy className="h-3.5 w-3.5" />
-              <span>Classificação</span>
+              <span>Tabela</span>
             </button>
           )}
         </div>
+
+        {/* Aba: Estatísticas do confronto */}
+        {activeTab === "stats" && (
+          <div
+            id="tab-stats"
+            role="tabpanel"
+            aria-labelledby="tab-btn-stats"
+            className="space-y-3"
+          >
+            <MatchStatsPanel
+              stats={matchStats}
+              homeName={match.homeTeam.name}
+              awayName={match.awayTeam.name}
+            />
+            <p className="px-1 text-[10px] leading-relaxed text-muted-foreground">
+              Números fornecidos pela fonte da partida e atualizados conforme o
+              jogo avança. Pode não existir para partidas encerradas há dias.
+            </p>
+          </div>
+        )}
+
+        {/* Aba: Probabilidade de resultado */}
+        {activeTab === "prob" && probability && (
+          <div
+            id="tab-prob"
+            role="tabpanel"
+            aria-labelledby="tab-btn-prob"
+            className="space-y-3"
+          >
+            <WinProbabilityPanel
+              probability={probability}
+              homeShort={match.homeTeam.shortName}
+              awayShort={match.awayTeam.shortName}
+            />
+          </div>
+        )}
 
         {/* Tab 1: Lances / Timeline */}
         {activeTab === "lances" && (
@@ -509,7 +637,9 @@ export default function MatchDetailClient({
                   </div>
 
                   <p className="text-[10px] text-muted-foreground">
-                    Estatísticas, escalações e histórico de confrontos não são fornecidos pela fonte de dados atual.
+                    Escalações e histórico de confronto detalhado não são
+                    fornecidos pela fonte. Estatísticas e probabilidades aparecem
+                    nas abas próprias quando a partida as tiver.
                   </p>
                 </div>
               </div>

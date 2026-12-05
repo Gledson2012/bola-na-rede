@@ -6,9 +6,10 @@ import { ErrorBoundary, ErrorFallback } from "@/components/ErrorBoundary"
 import { LeagueTableSkeleton } from "@/components/Skeleton"
 import { LeagueTable } from "@/components/futebol/LeagueTable"
 import { TableStats } from "@/components/futebol/TableStats"
-import { useCompetitions, useCompetitionTable } from "@/lib/queries"
+import { TopScorers } from "@/components/futebol/TopScorers"
+import { useCompetitions, useCompetitionTable, useTopScorers } from "@/lib/queries"
 import { ALL_COMPETITIONS, getCompetitionMeta } from "@/lib/competitions"
-import { Trophy, RefreshCw, Search, X } from "lucide-react"
+import { Trophy, RefreshCw, Search, X, Medal } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { PageHeader } from "@/components/ui/page-header"
 import { FilterChip } from "@/components/ui/filter-chip"
@@ -71,11 +72,29 @@ function ClassificacaoContent() {
 
   const {
     data: standings = [],
-    isLoading: tableLoading,
+    // `isPending` (e não `isLoading`): no SSR não há fetch em andamento, então
+    // `isLoading` já chega `false` e a tela mostrava "Tabela não disponível"
+    // antes do dado existir. `isPending` cobre o estado sem dados.
+    isPending: tableLoading,
     error,
     refetch: refetchTable,
     isRefetching,
   } = useCompetitionTable(activeCompId)
+
+  const {
+    data: scorers = [],
+    isPending: scorersPending,
+    refetch: refetchScorers,
+  } = useTopScorers(activeCompId)
+
+  const [view, setView] = useState<"tabela" | "artilharia">("tabela")
+
+  // A artilharia só existe para um subconjunto das ligas do catálogo; a aba
+  // aparece apenas quando a fonte respondeu com goleiros (ou ainda está
+  // carregando, para o seletor não piscar sem ela).
+  const hasScorers = scorers.length > 0 || scorersPending
+  const scorersLoading = scorersPending && scorers.length === 0
+  const activeView = view === "artilharia" && !hasScorers ? "tabela" : view
 
   // Filter competitions by region tab
   const filteredCompetitions = useMemo(() => {
@@ -109,6 +128,7 @@ function ClassificacaoContent() {
   const handleRefresh = () => {
     refetchTable()
     refetchComps()
+    refetchScorers()
   }
 
   return (
@@ -165,60 +185,134 @@ function ClassificacaoContent() {
         ))}
       </div>
 
-      {standings.length > 0 && <TableStats standings={standings} />}
-
-      {standings.length > 0 && (
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="search"
-            value={tableSearch}
-            onChange={(e) => setTableSearch(e.target.value)}
-            placeholder="Filtrar clube na tabela"
-            aria-label="Filtrar clube na tabela"
-            className="h-10 w-full rounded-2xl border border-border/80 bg-card pl-10 pr-10 text-[12px] font-medium outline-none placeholder:text-muted-foreground/70 focus:border-primary/50"
-          />
-          {tableSearch && (
-            <button
-              onClick={() => setTableSearch("")}
-              className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-              aria-label="Limpar filtro"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
+      {hasScorers && (
+        <div
+          role="tablist"
+          aria-label="Visão da competição"
+          className="flex items-center gap-1 rounded-2xl border border-border/70 bg-muted/60 p-1 text-[11px] font-bold"
+        >
+          <button
+            role="tab"
+            aria-selected={activeView === "tabela"}
+            aria-controls="view-tabela"
+            id="view-btn-tabela"
+            onClick={() => setView("tabela")}
+            className={cn(
+              "flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 transition-all",
+              activeView === "tabela"
+                ? "bg-card text-foreground shadow-sm ring-1 ring-border/70"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Trophy className="h-3.5 w-3.5" />
+            <span>Tabela</span>
+          </button>
+          <button
+            role="tab"
+            aria-selected={activeView === "artilharia"}
+            aria-controls="view-artilharia"
+            id="view-btn-artilharia"
+            onClick={() => setView("artilharia")}
+            className={cn(
+              "flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 transition-all",
+              activeView === "artilharia"
+                ? "bg-card text-foreground shadow-sm ring-1 ring-border/70"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Medal className="h-3.5 w-3.5" />
+            <span>Artilharia</span>
+          </button>
         </div>
       )}
 
-      {error && standings.length === 0 ? (
-        <EmptyState
-          icon={Trophy}
-          tone="error"
-          title={`Erro ao carregar ${compMeta.name}`}
-          description="Não foi possível buscar a classificação agora."
-          action={
-            <button
-              onClick={() => refetchTable()}
-              className="press rounded-full bg-primary px-4 py-2 text-[11px] font-black text-primary-foreground"
-            >
-              Tentar novamente
-            </button>
-          }
-        />
-      ) : tableLoading ? (
-        <LeagueTableSkeleton />
-      ) : standings.length > 0 ? (
-        <LeagueTable
-          standings={standings}
-          competitionId={activeCompId}
-          filterText={tableSearch}
-        />
+      {activeView === "artilharia" ? (
+        <div id="view-artilharia" role="tabpanel" aria-labelledby="view-btn-artilharia">
+          {scorersLoading && scorers.length === 0 ? (
+            <div className="surface space-y-3 p-4">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <div className="h-6 w-6 animate-pulse rounded-lg bg-muted" />
+                  <div className="h-9 w-9 animate-pulse rounded-full bg-muted" />
+                  <div className="flex-1 space-y-1.5">
+                    <div className="h-3 w-2/3 animate-pulse rounded bg-muted" />
+                    <div className="h-2.5 w-1/3 animate-pulse rounded bg-muted" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : scorers.length > 0 ? (
+            <TopScorers
+              scorers={scorers}
+              flag={compMeta.flag}
+              competitionName={compMeta.shortName}
+            />
+          ) : (
+            <EmptyState
+              icon={Medal}
+              title="Artilharia indisponível"
+              description={`A fonte não publica o ranking de goleiros de ${compMeta.name} no momento.`}
+            />
+          )}
+        </div>
       ) : (
-        <EmptyState
-          icon={Trophy}
-          title="Tabela não disponível"
-          description="A classificação desta competição não está disponível no momento."
-        />
+        <>
+          {standings.length > 0 && <TableStats standings={standings} />}
+
+          {standings.length > 0 && (
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                value={tableSearch}
+                onChange={(e) => setTableSearch(e.target.value)}
+                placeholder="Filtrar clube na tabela"
+                aria-label="Filtrar clube na tabela"
+                className="h-10 w-full rounded-2xl border border-border/80 bg-card pl-10 pr-10 text-[12px] font-medium outline-none placeholder:text-muted-foreground/70 focus:border-primary/50"
+              />
+              {tableSearch && (
+                <button
+                  onClick={() => setTableSearch("")}
+                  className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                  aria-label="Limpar filtro"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+
+          {error && standings.length === 0 ? (
+            <EmptyState
+              icon={Trophy}
+              tone="error"
+              title={`Erro ao carregar ${compMeta.name}`}
+              description="Não foi possível buscar a classificação agora."
+              action={
+                <button
+                  onClick={() => refetchTable()}
+                  className="press rounded-full bg-primary px-4 py-2 text-[11px] font-black text-primary-foreground"
+                >
+                  Tentar novamente
+                </button>
+              }
+            />
+          ) : tableLoading ? (
+            <LeagueTableSkeleton />
+          ) : standings.length > 0 ? (
+            <LeagueTable
+              standings={standings}
+              competitionId={activeCompId}
+              filterText={tableSearch}
+            />
+          ) : (
+            <EmptyState
+              icon={Trophy}
+              title="Tabela não disponível"
+              description="A classificação desta competição não está disponível no momento."
+            />
+          )}
+        </>
       )}
     </div>
   )

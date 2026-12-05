@@ -30,7 +30,7 @@ const featuredLeagues = [
 ]
 
 export default function TimesPage() {
-  const { data: teams = [], isLoading: teamsLoading, error, refetch: refetchTeams } = useTeams()
+  const { data: teams = [], isPending: teamsPending, error, refetch: refetchTeams } = useTeams()
   const { favorites } = useFavorites()
 
   const [selectedLeague, setSelectedLeague] = useState<string>("")
@@ -38,7 +38,7 @@ export default function TimesPage() {
   const [filterMode, setFilterMode] = useState<FilterMode>("all")
   const [sortBy, setSortBy] = useState<SortOption>("favoritesFirst")
 
-  const { data: leagueStandings = [], isLoading: leagueLoading } = useCompetitionTable(
+  const { data: leagueStandings = [], isPending: leaguePending } = useCompetitionTable(
     selectedLeague && selectedLeague !== "favorites" ? selectedLeague : undefined
   )
 
@@ -130,7 +130,11 @@ export default function TimesPage() {
     [activeTeamsPool]
   )
 
-  const isLoading = teamsLoading || (selectedLeague ? leagueLoading : false)
+  // A consulta da liga fica desabilitada em "Meus Favoritos" (não há liga a
+  // buscar): usar `isPending` ali sem a guarda travaria o skeleton para sempre.
+  const isLoading =
+    teamsPending ||
+    (selectedLeague && selectedLeague !== "favorites" ? leaguePending : false)
 
   const filterOptions: SegmentOption<FilterMode>[] = [
     { value: "all", label: "Todos", count: activeTeamsPool.length },

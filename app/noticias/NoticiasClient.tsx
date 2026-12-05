@@ -40,7 +40,7 @@ export default function NoticiasClient({
 }: {
   initialNews: News[]
 }) {
-  const { data: news = [], isLoading, error, refetch, isRefetching } =
+  const { data: news = [], isPending, error, refetch, isRefetching } =
     useNews(initialNews)
 
   const [search, setSearch] = useState("")
@@ -209,7 +209,7 @@ export default function NoticiasClient({
     )
   }
 
-  if (isLoading) {
+  if (isPending) {
     return (
       <ErrorBoundary
         fallback={(reset) => (

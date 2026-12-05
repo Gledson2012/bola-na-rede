@@ -6,11 +6,18 @@ import Image from "next/image"
 import { ErrorBoundary, ErrorFallback } from "@/components/ErrorBoundary"
 import { TeamDetailSkeleton } from "@/components/Skeleton"
 import { Toast } from "@/components/ui/toast"
-import { useTeam, useTeamForm, useTeamNext, useTeamLast, useFavorites } from "@/lib/queries"
+import {
+  useTeam,
+  useTeamForm,
+  useTeamNext,
+  useTeamLast,
+  useTeamSeasonStats,
+  useFavorites,
+} from "@/lib/queries"
 import { useToast } from "@/lib/use-toast"
 import {
   ArrowLeft, Clock, MapPin, Calendar, Star, Share2,
-  TrendingUp, Shield, Info, ChevronRight, CheckCircle2
+  TrendingUp, Shield, Info, ChevronRight, CheckCircle2, BarChart3
 } from "lucide-react"
 import { cn, formatTime, matchDayLabel, copyToClipboard } from "@/lib/utils"
 
@@ -51,10 +58,11 @@ function TeamHeaderLogo({ src, alt, name, color, size = 72 }: { src?: string; al
 
 export default function TeamDetailPage({ params }: TeamDetailPageProps) {
   const { id } = use(params)
-  const { data: team, isLoading: teamLoading, error: teamError, refetch } = useTeam(id)
-  const { data: formMatches = [], isLoading: formLoading } = useTeamForm(id, 6)
-  const { data: nextMatch, isLoading: nextLoading } = useTeamNext(id)
-  const { data: lastMatch, isLoading: lastLoading } = useTeamLast(id)
+  const { data: team, isPending: teamPending, error: teamError, refetch } = useTeam(id)
+  const { data: formMatches = [], isPending: formPending } = useTeamForm(id, 6)
+  const { data: nextMatch, isPending: nextPending } = useTeamNext(id)
+  const { data: lastMatch, isPending: lastPending } = useTeamLast(id)
+  const { data: seasonStats } = useTeamSeasonStats(id)
   const { isFavorite, toggleFavorite } = useFavorites()
 
   const [activeTab, setActiveTab] = useState<"geral" | "sobre" | "jogos">("geral")
@@ -80,7 +88,10 @@ export default function TeamDetailPage({ params }: TeamDetailPageProps) {
     showToast(copied ? "Link do clube copiado! 📋" : "Não foi possível copiar o link.")
   }
 
-  const loading = teamLoading || formLoading || nextLoading || lastLoading
+  // Bloqueia no skeleton só enquanto os blocos ainda não têm resposta —
+  // `isPending` (não `isLoading`) cobre o estado sem dados no SSR, onde não
+  // há fetch em andamento e `isLoading` chega `false`.
+  const loading = teamPending || formPending || nextPending || lastPending
 
   if (teamError) {
     return (
@@ -347,6 +358,123 @@ export default function TeamDetailPage({ params }: TeamDetailPageProps) {
                 )}
               </div>
             </div>
+
+            {/* Estatísticas da temporada */}
+            {seasonStats && seasonStats.matchesPlayed > 0 && (
+              <div className="surface space-y-3 p-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.12em] text-muted-foreground">
+                    <BarChart3 className="h-3.5 w-3.5 text-primary" />
+                    <span>Temporada</span>
+                  </h3>
+                  <span className="tabular text-[10px] font-bold text-muted-foreground">
+                    {seasonStats.matchesPlayed}{" "}
+                    {seasonStats.matchesPlayed === 1 ? "jogo" : "jogos"}
+                  </span>
+                </div>
+
+                {/* V / E / D / PTS */}
+                <div className="grid grid-cols-4 gap-2">
+                  {[
+                    { label: "Vitórias", value: seasonStats.wins, className: "bg-primary/10 text-primary" },
+                    { label: "Empates", value: seasonStats.draws, className: "bg-warning/10 text-warning" },
+                    { label: "Derrotas", value: seasonStats.losses, className: "bg-live/10 text-live" },
+                    { label: "Pontos", value: seasonStats.points, className: "bg-foreground/[0.06] text-foreground" },
+                  ].map((item) => (
+                    <div key={item.label} className="rounded-xl border border-border/70 bg-muted/30 p-2 text-center">
+                      <span className={`tabular block text-base font-black leading-none ${item.className}`}>
+                        {item.value}
+                      </span>
+                      <span className="mt-1 block text-[8.5px] font-black uppercase tracking-wider text-muted-foreground">
+                        {item.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Aproveitamento */}
+                <div className="space-y-1.5">
+                  <div className="flex items-baseline justify-between text-[10px] font-bold">
+                    <span className="text-muted-foreground">Aproveitamento</span>
+                    <span className="tabular text-foreground">
+                      {Math.round(
+                        (seasonStats.points / (seasonStats.matchesPlayed * 3)) * 100
+                      )}
+                      %
+                    </span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                    <span
+                      className="block h-full rounded-full bg-primary transition-all duration-500"
+                      style={{
+                        width: `${Math.max(
+                          0,
+                          Math.min(
+                            100,
+                            (seasonStats.points / (seasonStats.matchesPlayed * 3)) * 100
+                          )
+                        )}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Gols e saldo */}
+                <div className="grid grid-cols-3 gap-2 border-t border-border/60 pt-3 text-center text-[11px]">
+                  <div>
+                    <span className="tabular block text-sm font-black text-foreground">
+                      {seasonStats.goalsFor}
+                    </span>
+                    <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+                      Marcados
+                    </span>
+                  </div>
+                  <div>
+                    <span className="tabular block text-sm font-black text-foreground">
+                      {seasonStats.goalsAgainst}
+                    </span>
+                    <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+                      Sofridos
+                    </span>
+                  </div>
+                  <div>
+                    <span
+                      className={cn(
+                        "tabular block text-sm font-black",
+                        seasonStats.goalDifference > 0
+                          ? "text-primary"
+                          : seasonStats.goalDifference < 0
+                            ? "text-live"
+                            : "text-foreground"
+                      )}
+                    >
+                      {seasonStats.goalDifference > 0 ? "+" : ""}
+                      {seasonStats.goalDifference}
+                    </span>
+                    <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+                      Saldo
+                    </span>
+                  </div>
+                </div>
+
+                {/* Casa e fora */}
+                <div className="grid grid-cols-2 gap-2 border-t border-border/60 pt-3">
+                  {[
+                    { label: "Em casa", record: seasonStats.homeRecord },
+                    { label: "Fora de casa", record: seasonStats.awayRecord },
+                  ].map((entry) => (
+                    <div key={entry.label} className="rounded-xl border border-border/70 bg-muted/30 p-2.5">
+                      <span className="mb-1 block text-[9px] font-black uppercase tracking-wider text-muted-foreground">
+                        {entry.label}
+                      </span>
+                      <span className="tabular text-[11px] font-bold text-foreground">
+                        {entry.record.wins}V · {entry.record.draws}E · {entry.record.losses}D
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Recent Form Cards */}
             <div className="surface space-y-3 p-4">

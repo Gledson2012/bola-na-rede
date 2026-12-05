@@ -98,7 +98,9 @@ function ModelInfoModal({ onClose }: { onClose: () => void }) {
 }
 
 export default function AnalisePage() {
-  const { data, error, isError, isLoading, isRefetching, refetch } = useAnalysis()
+  // `isPending` (não `isLoading`) cobre o estado sem dados no SSR, onde não
+  // há fetch em andamento e `isLoading` chega `false`.
+  const { data, error, isError, isPending, isRefetching, refetch } = useAnalysis()
   const { favorites } = useFavorites()
   const [filter, setFilter] = useState<MatchFilter>(() => {
     if (typeof window === "undefined") return "todos"
@@ -500,7 +502,7 @@ export default function AnalisePage() {
           </FilterChip>
         </div>
 
-        {isLoading ? (
+        {isPending ? (
           <div className="space-y-3">
             {Array.from({ length: 3 }).map((_, index) => (
               <div

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { api, fetchWithTimeout, mapApiMatchToMatch, mapApiMatchToMatchDetail, mapApiTeamToTeam, mapApiNewsToNews, mapApiStandingToStanding } from "@/lib/api"
-import type { Match, MatchDetail, News, NewsWithMatches, RelatedMatch } from "@/types"
+import type { Match, MatchDetail, News, NewsWithMatches, RelatedMatch, MatchStat, WinProbability, TopScorer, DashboardSummary, TeamSeasonStats } from "@/types"
 import type { AnalysisResponse } from "@/lib/prediction"
 import { useFavoritesStore } from "@/lib/store"
 import { ALL_COMPETITIONS } from "@/lib/competitions"
@@ -64,6 +64,72 @@ export function useMatch(id: string, initialDetail?: MatchDetail) {
       return cacheStrategies.matchDetail(isLive).staleTime
     },
     ...withInitialData(initialDetail),
+  })
+}
+
+/**
+ * Estatísticas do confronto (`/matches/{id}/stats`).
+ *
+ * Nem toda partida tem estatísticas na fonte (partidas encerradas há dias
+ * respondem vazio): devolve `[]` em vez de lançar, para a UI mostrar o
+ * estado "sem dados" sem quebrar a tela.
+ */
+export function useMatchStats(
+  matchId: string,
+  isLive = false,
+  enabled = true,
+  initialStats?: MatchStat[]
+) {
+  return useQuery({
+    queryKey: ["matches", "stats", matchId],
+    queryFn: (): Promise<MatchStat[]> =>
+      api.matchStats(matchId).catch(() => []),
+    enabled: !!matchId && enabled,
+    ...cacheStrategies.matchStats(isLive),
+    ...withInitialData(initialStats),
+  })
+}
+
+/**
+ * Probabilidade 1X2 da partida (`/matches/{id}/probabilities`).
+ *
+ * A fonte calcula a partir de forma e histórico; quando não há dados
+ * suficientes ela pode devolver `null`, por isso o tipo aceita nulo.
+ */
+export function useMatchProbabilities(
+  matchId: string,
+  enabled = true,
+  initialProbability?: WinProbability | null
+) {
+  return useQuery({
+    queryKey: ["matches", "probabilities", matchId],
+    queryFn: (): Promise<WinProbability | null> =>
+      api.matchProbabilities(matchId).catch(() => null),
+    enabled: !!matchId && enabled,
+    ...cacheStrategies.matchStats(false),
+    ...withInitialData(initialProbability ?? undefined),
+  })
+}
+
+/** Resumo agregado do dia (`/dashboard/summary`): totais e jogos ao vivo. */
+export function useDashboardSummary(initialSummary?: DashboardSummary | null) {
+  return useQuery({
+    queryKey: ["dashboard", "summary"],
+    queryFn: (): Promise<DashboardSummary | null> =>
+      api.dashboardSummary().catch(() => null),
+    ...cacheStrategies.dashboard,
+    ...withInitialData(initialSummary ?? undefined),
+  })
+}
+
+/** Resultados mais recentes já encerrados (`/matches/recent`). */
+export function useRecentMatches(limit = 10, initialMatches?: Match[]) {
+  return useQuery({
+    queryKey: ["matches", "recent", limit],
+    queryFn: (): Promise<Match[]> =>
+      api.matchesRecent(limit).then((r) => r.map(mapApiMatchToMatch)).catch(() => []),
+    ...cacheStrategies.recentMatches,
+    ...withInitialData(initialMatches),
   })
 }
 
@@ -157,6 +223,43 @@ export function useTeamLast(id: string) {
   })
 }
 
+/**
+ * Estatísticas da temporada do clube (`/teams/{id}/stats`).
+ *
+ * Devolve `null` quando a fonte não tem a temporada registrada, para a UI
+ * ocultar o bloco em vez de mostrar zeros fabricados.
+ */
+export function useTeamSeasonStats(id: string) {
+  return useQuery({
+    queryKey: ["teams", "stats", id],
+    queryFn: (): Promise<TeamSeasonStats | null> =>
+      api.teamSeasonStats(id).catch(() => null),
+    enabled: !!id,
+    ...cacheStrategies.scorers,
+  })
+}
+
+/**
+ * Jogos do dia envolvendo os times favoritos (`/favorites/matches`).
+ *
+ * A chave inclui a lista ordenada de IDs: marcar/desmarcar um favorito
+ * invalida o cache e refaz a busca, enquanto trocar a ordem da seleção não
+ * dispara requisição nova.
+ */
+export function useFavoriteTeamMatches(teamIds: string[]) {
+  const key = [...teamIds].sort().join(",")
+  return useQuery({
+    queryKey: ["favorites", "matches", key],
+    queryFn: (): Promise<Match[]> =>
+      api
+        .favoritesMatches(teamIds)
+        .then((r) => r.map(mapApiMatchToMatch))
+        .catch(() => []),
+    enabled: teamIds.length > 0,
+    ...cacheStrategies.todayMatches,
+  })
+}
+
 // ===== COMPETITIONS =====
 export function useCompetitions() {
   return useQuery({
@@ -202,6 +305,23 @@ export function useCompetitionTable(competitionId?: string) {
     queryFn: () => (competitionId ? api.competitionTable(competitionId).then((r) => r.map(mapApiStandingToStanding)) : Promise.resolve([])),
     enabled: !!competitionId,
     ...cacheStrategies.competitionTable,
+  })
+}
+
+/**
+ * Artilharia da competição (`/standings/{id}/top-scorers`).
+ *
+ * A fonte responde `404` para competições fora do catálogo oficial e
+ * `[]` quando não há goleiros registrados: os dois casos viram lista vazia
+ * e a UI exibe o estado sem dados.
+ */
+export function useTopScorers(competitionId?: string, limit = 10) {
+  return useQuery({
+    queryKey: ["competitions", "scorers", competitionId, limit],
+    queryFn: (): Promise<TopScorer[]> =>
+      competitionId ? api.topScorers(competitionId, limit).catch(() => []) : Promise.resolve([]),
+    enabled: !!competitionId,
+    ...cacheStrategies.scorers,
   })
 }
 
