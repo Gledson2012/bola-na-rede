@@ -229,9 +229,20 @@ O app Android está em `android/` e, atualmente, carrega o site publicado via
 `server.url` em `capacitor.config.ts` (WebView). Para gerar o APK:
 
 ```bash
+# Pré-requisitos: Android SDK (ANDROID_HOME) e JDK 17–21 (JAVA_HOME).
+# O Gradle 9.x rejeita JDK ≥ 23 — use, por exemplo, `mise install java@21`.
 npx cap sync android
 cd android && ./gradlew assembleDebug
 ```
+
+O APK de debug sai em
+`android/app/build/outputs/apk/debug/app-debug.apk` e instala com
+`adb install <caminho>`. O arquivo `android/local.properties` (com `sdk.dir`)
+não é versionado — crie-o apontando para o seu SDK se não existir.
+
+> `org.gradle.java.home` **não** é mais fixado no `gradle.properties`: o
+> Gradle segue o `JAVA_HOME` do ambiente, o que mantém o build portátil
+> entre máquinas e CI.
 
 ## 🧱 Próximos passos sugeridos
 
