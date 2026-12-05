@@ -157,9 +157,38 @@ de dados continuam iguais.
   dourado e o ponto pulsante vermelho marca os jogos ao vivo. Testes
   unitários em `components/futebol/happening-now.test.ts`.
 
+## Stories no topo da Home (dez/2026, inspirado no Zunoscore)
+
+- **Carrossel no topo da Home (novo `components/futebol/Stories.tsx` +
+  `components/futebol/stories.ts`):** bolhas tocáveis com anel dourado,
+  logo após o hero e antes de "Ao vivo agora", montadas só com dados
+  que a Home já busca — sem endpoint novo, exceto a Análise
+  (`/api/analise`, mesmo hook da tela de Análise, para a dica do
+  modelo). Ordem: notícia em destaque (`/news`), partida ao vivo
+  (senão, a próxima do dia, via `/matches/live` e `/matches/today`),
+  artilheiro do Brasileirão (`/standings/bra.1/top-scorers`, top 1) e
+  dica mais forte do modelo (`topTips`, só quando há dados suficientes).
+- **Só stories com conteúdo real:** sem jogo ao vivo nem próximo jogo,
+  não há story de partida; sem notícia, sem artilheiro ou sem dica, o
+  story some — nunca aparece bolha vazia.
+- **Visualizador em tela cheia estilo story:** ao tocar, abre com barra
+  de progresso por story, avanço automático a cada 6 s, toque nas zonas
+  esquerda/direita para voltar/avançar, teclado (Esc fecha, setas
+  navegam), botão fechar e link para o conteúdo original ("Ler matéria"
+  abre a URL da notícia em nova aba; partida → `/jogos/{id}`;
+  artilheiro → `/classificacao`; dica → `/analise`). Com
+  `prefers-reduced-motion`, o avanço automático é desligado e a barra
+  fica cheia. A rolagem da página é travada enquanto o visualizador
+  está aberto.
+- **Visual:** estilo azul-marinho + dourado mantido (anel dourado nas
+  bolhas, `.hero-pitch` como fundo quando o story não tem imagem);
+  animação `.story-progress` (6 s) em `app/globals.css`. Testes em
+  `components/futebol/stories.test.ts` (ordem, omissão de vazios, ao
+  vivo antes da próxima partida, notícia sem imagem/URL).
+
 ## Pendente (não feito aqui)
 
 - Nenhum commit ou push foi feito: as mudanças estão prontas no clone
-  local, em dia com `origin/main` (`8484396`, CI Node 24).
+  local, em dia com `origin/main` (`d1188b2`, CI Node 24).
 - `npm run lint`, `npx tsc --noEmit`, `npm test` e `npm run build` foram
   rodados localmente com Node 24 nesta etapa (ver relatório da tarefa).

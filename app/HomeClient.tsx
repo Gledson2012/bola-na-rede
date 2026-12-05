@@ -5,7 +5,10 @@ import Link from "next/link"
 import { ErrorBoundary, ErrorFallback } from "@/components/ErrorBoundary"
 import { MatchCard } from "@/components/futebol/MatchCard"
 import { HappeningNow } from "@/components/futebol/HappeningNow"
-import { useDashboardSummary, useRecentMatches, useTodayMatches, useTopScorers, useNews } from "@/lib/queries"
+import { Stories } from "@/components/futebol/Stories"
+import { buildStories, type TipStoryInput } from "@/components/futebol/stories"
+import { useAnalysis, useDashboardSummary, useRecentMatches, useTodayMatches, useTopScorers, useNews } from "@/lib/queries"
+import { modelTip, topTips } from "@/components/analise/model-tip"
 import { TopScorers } from "@/components/futebol/TopScorers"
 import { NewsCard } from "@/components/futebol/NewsCard"
 import { mapApiMatchToMatch } from "@/lib/api"
@@ -121,12 +124,45 @@ export default function HomeClient({ initialSummary, initialRecent }: HomeClient
   const { data: news = [] } = useNews()
   const featuredNews = news[0] ?? null
 
+  // Dica do modelo do dia (`/api/analise`, mesmo hook da tela de Análise):
+  // só a mais forte, para o story — sem dados suficientes, não há story.
+  const { data: analysis } = useAnalysis()
+  const topTip = useMemo((): TipStoryInput | null => {
+    if (!analysis) return null
+    const [best] = topTips(analysis.matches)
+    if (!best) return null
+    const tip = modelTip(best)
+    if (!tip) return null
+    return {
+      headline: tip.headline,
+      why: tip.why,
+      matchLabel: `${best.home.name} x ${best.away.name}`,
+      competition: best.competition,
+      kickoff: best.kickoff,
+      matchId: best.matchId,
+    }
+  }, [analysis])
+
   const totals = summary?.totals
   // `liveMatches` chega no shape cru da API: mapear aqui mantém o cache do
   // React Query intacto e reaproveita a mesma conversão das outras telas.
   const liveMatches = useMemo(
     () => (summary?.liveMatches ?? []).map(mapApiMatchToMatch),
     [summary]
+  )
+
+  // Stories do dia: só os que têm conteúdo real (notícia, partida ao
+  // vivo/próxima, artilheiro, dica do modelo) — sem story vazio.
+  const stories = useMemo(
+    () =>
+      buildStories({
+        news: featuredNews,
+        liveMatch: liveMatches[0] ?? null,
+        upcomingMatch: upcomingMatches[0] ?? null,
+        topScorer: topScorers[0] ?? null,
+        tip: topTip,
+      }),
+    [featuredNews, liveMatches, upcomingMatches, topScorers, topTip]
   )
 
   const handleRefresh = () => {
@@ -203,6 +239,9 @@ export default function HomeClient({ initialSummary, initialRecent }: HomeClient
             </div>
           </div>
         </div>
+
+        {/* Stories do dia — bolhas tocáveis no topo da Home */}
+        <Stories stories={stories} />
 
         {/* Partidas ao vivo — sempre logo após o hero, no topo da Home */}
         <section aria-label="Partidas ao vivo" className="anim-fade-up space-y-2" style={{ animationDelay: "60ms" }}>

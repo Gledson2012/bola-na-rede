@@ -379,6 +379,23 @@
   }
 }
 
+/* Barra de progresso do story aberto: enche em 6 s, o tempo do
+   avanço automático. O `key` no elemento reinicia a animação a cada
+   story; com `prefers-reduced-motion` o avanço automático é desligado
+   no componente e a barra fica cheia. */
+@keyframes story-progress {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.story-progress {
+  animation: story-progress 6s linear forwards;
+}
+
 @keyframes shimmer {
   0% {
     background-position: -200% 0;
