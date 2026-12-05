@@ -10,6 +10,7 @@ import { triggerHaptic } from "@/lib/haptics"
 import { ImpactStyle } from "@capacitor/haptics"
 import { LiveAlertsControl } from "@/components/live/LiveAlertsControl"
 import { MatchAnalysisCard } from "@/components/analise/MatchAnalysisCard"
+import { TopTips } from "@/components/analise/TopTips"
 import { BacktestPanel } from "@/components/analise/BacktestPanel"
 import { AnalysisHighlights } from "@/components/analise/AnalysisHighlights"
 import { PageHeader } from "@/components/ui/page-header"
@@ -321,6 +322,8 @@ export default function AnalisePage() {
           ))}
         </section>
       )}
+
+      {data?.matches ? <TopTips matches={data.matches} /> : null}
 
       <LiveAlertsControl />
 

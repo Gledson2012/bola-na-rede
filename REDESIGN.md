@@ -114,9 +114,32 @@ de dados continuam iguais.
   existente em `globals.css` zera a duração das animações para quem
   pediu menos movimento no sistema.
 
+## Análise: dicas em linguagem simples (dez/2026)
+
+- **Palpite em frase simples (novo `components/analise/model-tip.ts`):**
+  cada card de partida (`MatchAnalysisCard`) ganha no topo uma caixa
+  dourada com "Palpite do modelo: vitória do X, 45% — placar mais
+  provável 1 x 1", usando só dados já existentes (`probabilities`,
+  `topScores`, `expectedGoals`). Abaixo, "Por quê:" explica em linguagem
+  simples a partir dos gols esperados e da amostra (jogos na tabela);
+  amostra pequena ganha o aviso "a estimativa é menos firme".
+- **Top 3 dicas do dia (novo `components/analise/TopTips.tsx`):** seção
+  logo após o resumo da página, só com partidas com dados suficientes e
+  ainda não encerradas, ordenadas pela maior probabilidade do palpite
+  (desempate pela confiança); mostra palpite, probabilidade e placar
+  mais provável, com link para o detalhe da partida.
+- **Sem dados suficientes:** o card sem palpite agora diz claramente que
+  o modelo não tem dados suficientes e fica só na média (33% para cada
+  resultado), sem parecer certeza; o motivo original (`reason`) continua
+  logo abaixo. O aviso de estimativa estatística (não recomendação de
+  aposta) foi mantido no "Bilhete do modelo" e no rodapé do Top 3.
+- **Modelo intocado:** nenhuma mudança em `lib/prediction.ts` nem nos
+  cálculos — só apresentação. Sem odds reais: a API não fornece odds de
+  casas de apostas, só a odd justa do modelo.
+
 ## Pendente (não feito aqui)
 
 - Nenhum commit ou push foi feito: as mudanças estão prontas no clone
-  local, em dia com `origin/main` (`9ca4e09`, CI Node 24).
+  local, em dia com `origin/main` (`094151b`, CI Node 24).
 - `npm run lint`, `npx tsc --noEmit`, `npm test` e `npm run build` foram
   rodados localmente com Node 24 nesta etapa (ver relatório da tarefa).

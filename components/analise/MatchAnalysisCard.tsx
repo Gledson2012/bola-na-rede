@@ -6,6 +6,7 @@ import { cn, formatOdd, percent } from "@/lib/utils"
 import type { MatchAnalysis } from "@/lib/prediction"
 import { TeamLogo } from "@/components/futebol/TeamLogo"
 import { RadarChart } from "@/components/ui/radar-chart"
+import { modelTip } from "@/components/analise/model-tip"
 
 function odd(value: number | null): string {
   if (value === null || !Number.isFinite(value) || value <= 1) return "—"
@@ -229,13 +230,27 @@ export function MatchAnalysisCard({ analysis }: { analysis: MatchAnalysis }) {
           {analysis.competition}
           {analysis.competitionCountry ? ` · ${analysis.competitionCountry}` : ""}
         </p>
-        <p className="mt-3 flex items-start gap-2 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          {analysis.reason || "Dados insuficientes para gerar uma estimativa."}
-        </p>
+        <div className="mt-3 rounded-xl border border-warning/25 bg-warning/[0.06] p-3">
+          <p className="flex items-start gap-2 text-xs font-bold text-foreground">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
+            Sem palpite confiável para este jogo
+          </p>
+          <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
+            O modelo não tem dados suficientes aqui e fica só na média (33%
+            para cada resultado) — por isso não há palpite. Não leve como
+            certeza.
+          </p>
+          {analysis.reason && (
+            <p className="mt-1 text-[10px] text-muted-foreground">
+              {analysis.reason}
+            </p>
+          )}
+        </div>
       </article>
     )
   }
+
+  const tip = modelTip(analysis)
 
   return (
     <article className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all hover:shadow-lg hover:border-primary/30">
@@ -273,6 +288,21 @@ export function MatchAnalysisCard({ analysis }: { analysis: MatchAnalysis }) {
           <Share2 className="h-3.5 w-3.5" />
         </button>
       </div>
+
+      {/* Palpite do modelo em linguagem simples */}
+      {tip && (
+        <div className="mx-4 mt-3 rounded-xl border border-primary/25 bg-primary/[0.06] px-3 py-2.5">
+          <p className="text-[9px] font-black uppercase tracking-[0.12em] text-primary">
+            Palpite do modelo
+          </p>
+          <p className="mt-1 text-[13px] font-black leading-snug text-foreground">
+            {tip.headline}
+          </p>
+          <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+            Por quê: {tip.why}
+          </p>
+        </div>
+      )}
 
       {/* Times e placar */}
       <div className="flex items-center justify-between gap-2 px-4 pt-3">
