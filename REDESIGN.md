@@ -186,9 +186,32 @@ de dados continuam iguais.
   `components/futebol/stories.test.ts` (ordem, omissão de vazios, ao
   vivo antes da próxima partida, notícia sem imagem/URL).
 
+## Avatares de jogador (dez/2026)
+
+- **Avatar compartilhado (novo `components/futebol/PlayerAvatar.tsx`):**
+  foto real maior (44 px na Artilharia) com anel dourado quando a API
+  envia `photo`; sem foto, a inicial do nome sobre gradiente
+  azul-marinho com anel dourado, no estilo premium do app — nenhuma
+  foto é buscada em outra fonte nem inventada. O número da camisa, quando
+  a fonte informa, vira selo dourado no canto do avatar (antes era um
+  círculo separado na linha). Se a foto falhar ao carregar, volta para
+  a inicial.
+- **Artilharia (`components/futebol/TopScorers.tsx`):** usa o avatar
+  compartilhado; o clube continua como texto ao lado do nome — o dado
+  do artilheiro (`TopScorer`) só traz o nome do clube, sem escudo ou
+  id, então não há escudo real a mostrar.
+- **Lances da partida (`app/jogos/[id]/MatchDetailClient.tsx`):** o
+  jogador de cada lance agora aparece com o mesmo avatar (22 px, só
+  inicial em gradiente — o evento `MatchEvent` não traz foto nem
+  número). O feed "Acontecendo agora" não ganhou avatar: os lances lá
+  são frases curtas, sem espaço por jogador.
+- Testes em `components/futebol/PlayerAvatar.test.tsx` (inicial sem
+  foto, selo da camisa, foto real, volta para a inicial se a foto
+  falhar).
+
 ## Pendente (não feito aqui)
 
 - Nenhum commit ou push foi feito: as mudanças estão prontas no clone
-  local, em dia com `origin/main` (`d1188b2`, CI Node 24).
+  local, em dia com `origin/main` (`445f2a7`, CI Node 24).
 - `npm run lint`, `npx tsc --noEmit`, `npm test` e `npm run build` foram
   rodados localmente com Node 24 nesta etapa (ver relatório da tarefa).

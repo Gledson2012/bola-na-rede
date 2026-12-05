@@ -1,10 +1,9 @@
 "use client"
 
-import { useState } from "react"
-import Image from "next/image"
 import { Medal } from "lucide-react"
 import type { TopScorer } from "@/types"
 import { cn } from "@/lib/utils"
+import { PlayerAvatar } from "./PlayerAvatar"
 
 interface TopScorersProps {
   scorers: TopScorer[]
@@ -26,43 +25,15 @@ function rankLabel(position: number): string {
   return `${position}º lugar`
 }
 
-/** Avatar com fallback na inicial: a fonte nem sempre envia a foto. */
-function ScorerAvatar({ scorer, size = 36 }: { scorer: TopScorer; size?: number }) {
-  const [error, setImageError] = useState(false)
-  const initial = scorer.name.trim().charAt(0).toUpperCase()
-
-  if (!scorer.photo || error) {
-    return (
-      <span
-        style={{ width: size, height: size }}
-        className="flex flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-black text-primary"
-        aria-hidden="true"
-      >
-        {initial}
-      </span>
-    )
-  }
-
-  return (
-    <span style={{ width: size, height: size }} className="relative flex-shrink-0">
-      <Image
-        src={scorer.photo}
-        alt=""
-        width={size}
-        height={size}
-        className="rounded-full bg-muted object-cover"
-        onError={() => setImageError(true)}
-        unoptimized
-      />
-    </span>
-  )
-}
-
 /**
  * Artilharia da competição.
  *
- * Cada linha mostra a posição (com medalha no pódio), o avatar ou a inicial
- * do atleta, o nome, o clube e o número da camisa quando a fonte informa.
+ * Cada linha mostra a posição (com medalha no pódio), o avatar do atleta
+ * — foto real quando a API envia, ou inicial em gradiente azul-marinho
+ * com selo do número da camisa quando não há foto —, o nome, o clube e
+ * a posição em campo quando a fonte informa. O clube não tem escudo no
+ * dado do artilheiro (`TopScorer` só traz o nome), por isso o clube
+ * aparece como texto ao lado do nome.
  */
 export function TopScorers({ scorers, flag, competitionName }: TopScorersProps) {
   if (scorers.length === 0) return null
@@ -97,7 +68,12 @@ export function TopScorers({ scorers, flag, competitionName }: TopScorersProps) 
                 {position}
               </span>
 
-              <ScorerAvatar scorer={scorer} />
+              <PlayerAvatar
+                name={scorer.name}
+                photo={scorer.photo}
+                number={scorer.number}
+                size={44}
+              />
 
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5">
@@ -116,15 +92,6 @@ export function TopScorers({ scorers, flag, competitionName }: TopScorersProps) 
                   {scorer.position ? ` · ${scorer.position}` : ""}
                 </span>
               </span>
-
-              {scorer.number != null && (
-                <span
-                  className="tabular flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border border-border/80 text-[10px] font-black text-muted-foreground"
-                  title={`Camisa ${scorer.number}`}
-                >
-                  {scorer.number}
-                </span>
-              )}
             </li>
           )
         })}

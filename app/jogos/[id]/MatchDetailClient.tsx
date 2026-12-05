@@ -7,6 +7,7 @@ import { ErrorBoundary, ErrorFallback } from "@/components/ErrorBoundary"
 import { MatchDetailSkeleton } from "@/components/Skeleton"
 import { Toast } from "@/components/ui/toast"
 import { MatchStatsPanel } from "@/components/futebol/MatchStatsPanel"
+import { PlayerAvatar } from "@/components/futebol/PlayerAvatar"
 import { WinProbabilityPanel } from "@/components/futebol/WinProbabilityPanel"
 import {
   useMatch,
@@ -557,9 +558,12 @@ export default function MatchDetailClient({
                               {localizeEventType(event.type)}
                             </span>
                             {event.player && (
-                              <span className="truncate text-[11px] font-medium text-muted-foreground">
-                                · {event.player}
-                              </span>
+                              <>
+                                <PlayerAvatar name={event.player} size={22} />
+                                <span className="truncate text-[11px] font-medium text-muted-foreground">
+                                  {event.player}
+                                </span>
+                              </>
                             )}
                           </div>
                           {(event.team || detail) && (
