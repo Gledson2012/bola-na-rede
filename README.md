@@ -15,6 +15,24 @@ Aplicativo mobile de futebol desenvolvido com **Next.js 16 (App Router, Turbopac
 - [Vitest](https://vitest.dev/) — testes unitários das regras de domínio
 - Mobile-first, áreas seguras (notch) e PWA (manifest + ícones PNG/maskable)
 
+## 📱 Telas
+
+- **Início** — resumo do dia (`/dashboard/summary`): totais de jogos, ao vivo,
+  encerrados e agendados, partidas em andamento e últimos resultados
+- **Jogos** — agenda do dia com filtros (situação, liga, busca), fixados e
+  ordenação
+- **Detalhe da partida** — lances, estatísticas do confronto (posse, finalizações,
+  cartões…), probabilidade 1X2 e classificação da liga
+- **Análise** — modelo de Poisson com odd justa, confiança, filtros e backtest
+  retrospectivo de 14 dias
+- **Times** — busca, favoritos e detalhe do clube com estatísticas da temporada
+  (V/E/D, aproveitamento, gols, casa e fora), forma, próximo e último jogo
+- **Tabela** — classificação oficial por liga (com resumo e filtro de clube) e
+  artilharia quando a fonte publica
+- **Notícias** — busca, categorias, leitor e vínculo com partidas
+- **Favoritos** — jogos do dia dos clubes salvos, times, partidas fixadas e
+  lembretes
+
 ## 📦 Estrutura
 
 ```
@@ -36,7 +54,8 @@ app/
 ├── jogos/[id]/page.tsx     # Detalhe da partida (lances, números, probabilidades e classificação)
 ├── times/page.tsx          # Times
 ├── times/[id]/page.tsx     # Detalhe do time (com estatísticas da temporada)
-├── classificacao/page.tsx  # Tabela de classificação e artilharia
+├── classificacao/page.tsx  # Tabela e artilharia (dados no servidor)
+├── classificacao/ClassificacaoClient.tsx  # Seletor de liga, tabela e artilharia
 └── noticias/page.tsx       # Notícias
 components/
 ├── analise/                # Painel de análise e backtest
@@ -178,8 +197,9 @@ request.
 
 - Headers de segurança (HSTS, `nosniff`, `X-Frame-Options`, Permissions-Policy e
   um subconjunto conservador de CSP) aplicados a todas as rotas.
-- As telas `/jogos` e `/noticias` renderizam a lista inicial no servidor (ISR) e
-  o cliente revalida em seguida: o primeiro paint mostra conteúdo, não skeleton.
+- As telas `/`, `/jogos`, `/noticias` e `/classificacao` renderizam a lista
+  inicial no servidor (ISR) e o cliente revalida em seguida: o primeiro paint
+  mostra conteúdo, não skeleton.
 - `/api/analise` e `/api/noticias` são respostas globais cacheadas na CDN
   (`revalidate` + `s-maxage`), reduzindo execuções do modelo por visitante.
 - O backtest é guardado por 30 min no Redis (com fallback em memória por
@@ -216,7 +236,8 @@ cd android && ./gradlew assembleDebug
 ## 🧱 Próximos passos sugeridos
 
 - Contrato de API com data real do jogo (para filtros por dia) e minutagem em minutos
-- Enriquecer a fonte de dados: estatísticas, escalações e H2H reais
+- Escalações e H2H reais (a fonte ainda não expõe; estatísticas, probabilidades,
+  artilharia e resumo do dia já estão no app)
 - Autenticação (NextAuth.js / Clerk)
 - Componentes de servidor para as listas iniciais e virtualização das listas longas
 - Rate limit no proxy (requer Redis ou regra no provedor de borda)

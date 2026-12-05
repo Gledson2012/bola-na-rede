@@ -38,10 +38,11 @@ test("página de análise renderiza cabeçalho e seções", async ({ page }) => 
   await expect(
     page.getByRole("heading", { name: "Análise" })
   ).toBeVisible()
-  // Card de resumo da análise
+  // Card de resumo da análise. A primeira chamada de /api/analise calcula
+  // Poisson para toda a agenda e pode passar de 10 s em máquina fria.
   await expect(
     page.getByRole("region", { name: "Resumo da análise" })
-  ).toBeVisible()
+  ).toBeVisible({ timeout: 30_000 })
   // Modal "Como funciona a análise"
   await page.click('button[aria-label="Como funciona a análise"]')
   await expect(

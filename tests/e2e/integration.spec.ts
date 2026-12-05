@@ -82,16 +82,18 @@ test("barra lateral de navegação muda a página no mobile viewport", async ({
   await page.setViewportSize({ width: 390, height: 844 })
   await gotoApp(page, "/")
 
-  // Links da BottomNav (navegação inferior)
+  // Links da BottomNav (navegação inferior). O item "Jogos" também exibe um
+  // contador de partidas ao vivo ("9+Jogos"), então comparamos só o span do
+  // rótulo.
   const bottomNav = page.locator('nav[aria-label="Navegação principal"] a')
   await expect(bottomNav.first()).toBeVisible()
-  await expect(bottomNav.nth(0)).toHaveText("Início")
-  await expect(bottomNav.nth(1)).toHaveText("Jogos")
-  await expect(bottomNav.nth(2)).toHaveText("Análise")
-  await expect(bottomNav.nth(3)).toHaveText("Times")
-  await expect(bottomNav.nth(4)).toHaveText("Tabela")
-  await expect(bottomNav.nth(5)).toHaveText("Notícias")
-  await expect(bottomNav.nth(6)).toHaveText("Favoritos")
+  await expect(bottomNav.nth(0).locator("span").last()).toHaveText("Início")
+  await expect(bottomNav.nth(1).locator("span").last()).toHaveText("Jogos")
+  await expect(bottomNav.nth(2).locator("span").last()).toHaveText("Análise")
+  await expect(bottomNav.nth(3).locator("span").last()).toHaveText("Times")
+  await expect(bottomNav.nth(4).locator("span").last()).toHaveText("Tabela")
+  await expect(bottomNav.nth(5).locator("span").last()).toHaveText("Notícias")
+  await expect(bottomNav.nth(6).locator("span").last()).toHaveText("Favoritos")
 })
 
 test("página de times renderiza e filtra por busca e preferidos", async ({ page }) => {

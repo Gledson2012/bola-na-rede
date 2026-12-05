@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { api, fetchWithTimeout, mapApiMatchToMatch, mapApiMatchToMatchDetail, mapApiTeamToTeam, mapApiNewsToNews, mapApiStandingToStanding } from "@/lib/api"
-import type { Match, MatchDetail, News, NewsWithMatches, RelatedMatch, MatchStat, WinProbability, TopScorer, DashboardSummary, TeamSeasonStats } from "@/types"
+import type { Match, MatchDetail, News, NewsWithMatches, RelatedMatch, MatchStat, WinProbability, TopScorer, DashboardSummary, TeamSeasonStats, Standing } from "@/types"
 import type { AnalysisResponse } from "@/lib/prediction"
 import { useFavoritesStore } from "@/lib/store"
 import { ALL_COMPETITIONS } from "@/lib/competitions"
@@ -299,12 +299,18 @@ export function useCompetitions() {
   })
 }
 
-export function useCompetitionTable(competitionId?: string) {
+export function useCompetitionTable(
+  competitionId?: string,
+  initialStandings?: Standing[]
+) {
   return useQuery({
     queryKey: ["competitions", "table", competitionId],
     queryFn: () => (competitionId ? api.competitionTable(competitionId).then((r) => r.map(mapApiStandingToStanding)) : Promise.resolve([])),
     enabled: !!competitionId,
     ...cacheStrategies.competitionTable,
+    // Só a liga que o servidor buscou recebe o dado inicial; nas demais a
+    // consulta começa pendente e mostra o skeleton normal.
+    ...withInitialData(initialStandings),
   })
 }
 
@@ -315,13 +321,18 @@ export function useCompetitionTable(competitionId?: string) {
  * `[]` quando não há goleiros registrados: os dois casos viram lista vazia
  * e a UI exibe o estado sem dados.
  */
-export function useTopScorers(competitionId?: string, limit = 10) {
+export function useTopScorers(
+  competitionId?: string,
+  limit = 10,
+  initialScorers?: TopScorer[]
+) {
   return useQuery({
     queryKey: ["competitions", "scorers", competitionId, limit],
     queryFn: (): Promise<TopScorer[]> =>
       competitionId ? api.topScorers(competitionId, limit).catch(() => []) : Promise.resolve([]),
     enabled: !!competitionId,
     ...cacheStrategies.scorers,
+    ...withInitialData(initialScorers),
   })
 }
 
