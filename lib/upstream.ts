@@ -22,7 +22,7 @@ import {
 
 export const UPSTREAM_BASE =
   process.env.FUTEBOL_API_URL?.replace(/\/$/, "") ||
-  "https://futebol-api-nine.vercel.app"
+  "https://futebol-api-one.vercel.app"
 
 export class UpstreamError extends Error {
   readonly status: number

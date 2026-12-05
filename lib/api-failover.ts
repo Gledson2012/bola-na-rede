@@ -35,7 +35,7 @@ let sources: ApiSource[] = []
 export function configureSourcesFromEnv(): ApiSource[] {
   const primary =
     process.env.FUTEBOL_API_URL?.replace(/\/$/, "") ||
-    "https://futebol-api-nine.vercel.app"
+    "https://futebol-api-one.vercel.app"
 
   const fallbacks = process.env.FUTEBOL_API_FALLBACK_URLS
     ?.split(",")

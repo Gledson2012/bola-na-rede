@@ -77,7 +77,7 @@ public/                     # Ícones PWA, página offline e service worker
 ## 🔌 Fonte de dados
 
 As chamadas do app vão para `/api/proxy/*`, reescritas no `next.config.js` para
-`https://futebol-api-nine.vercel.app`. O proxy depende do host do Next (Vercel ou
+`https://futebol-api-one.vercel.app`. O proxy depende do host do Next (Vercel ou
 `next dev`); não funciona em exportação estática.
 
 A tela `/analise` estima probabilidades usando um modelo de Poisson, tabelas da

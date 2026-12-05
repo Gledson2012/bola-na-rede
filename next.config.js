@@ -6,7 +6,7 @@
 // republicar a aplicação.
 const upstreamApi =
   process.env.FUTEBOL_API_URL?.replace(/\/$/, "") ||
-  "https://futebol-api-nine.vercel.app"
+  "https://futebol-api-one.vercel.app"
 
 const nextConfig = {
   reactStrictMode: true,

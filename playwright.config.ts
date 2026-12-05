@@ -40,7 +40,7 @@ export default defineConfig({
       // O app anteriormente buscava o upstream via /api/proxy; sem rede
       // externa nos testes o app degrada com UI limpa. Mantém a variável
       // de ambiente para futura troca de upstream.
-      FUTEBOL_API_URL: process.env.FUTEBOL_API_URL || "https://futebol-api-nine.vercel.app",
+      FUTEBOL_API_URL: process.env.FUTEBOL_API_URL || "https://futebol-api-one.vercel.app",
     },
   },
   projects: [

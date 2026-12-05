@@ -1,7 +1,7 @@
 /**
  * Enriquecimento de dados de partidas com data real.
  *
- * A API externa de futebol (`futebol-api-nine.vercel.app`) retorna apenas o
+ * A API externa de futebol (`futebol-api-one.vercel.app`) retorna apenas o
  * horário do jogo (`"15:00"`), sem data de calendário. Este módulo tenta
  * obter a data real de uma fonte alternativa configurada via variável de
  * ambiente (`DATE_ENRICHMENT_URL`), ou, em sua ausência, usa a data de hoje
