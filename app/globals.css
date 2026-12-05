@@ -5,76 +5,76 @@
 
 @layer base {
   :root {
-    /* Base neutra levemente esverdeada, para o app parecer "campo" e não
-       mais um dashboard genérico. */
-    --background: 150 20% 97%;
-    --foreground: 160 32% 8%;
+    /* Estilo premium azul-marinho + dourado (dez/2026): fundo claro
+       azulado, dourado como cor primária/destaque. */
+    --background: 220 33% 97%;
+    --foreground: 222 47% 11%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 160 32% 8%;
+    --card: 220 30% 99%;
+    --card-foreground: 222 47% 11%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 160 32% 8%;
+    --popover: 220 30% 99%;
+    --popover-foreground: 222 47% 11%;
 
-    --primary: 158 72% 29%;
+    --primary: 43 72% 36%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 150 22% 94%;
-    --secondary-foreground: 160 32% 12%;
+    --secondary: 220 25% 93%;
+    --secondary-foreground: 222 47% 14%;
 
-    --muted: 150 16% 93%;
-    --muted-foreground: 155 8% 42%;
+    --muted: 220 20% 93%;
+    --muted-foreground: 222 12% 42%;
 
-    --accent: 152 28% 92%;
-    --accent-foreground: 158 72% 22%;
+    --accent: 220 30% 93%;
+    --accent-foreground: 222 47% 20%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
     --live: 351 83% 53%;
-    --warning: 38 92% 50%;
-    --success: 158 72% 35%;
+    --warning: 32 90% 50%;
+    --success: 210 75% 45%;
 
-    --border: 150 14% 87%;
-    --input: 150 14% 87%;
-    --ring: 158 72% 29%;
+    --border: 220 18% 87%;
+    --input: 220 18% 87%;
+    --ring: 43 72% 36%;
 
     --radius: 1rem;
   }
 
   @media (prefers-color-scheme: dark) {
     :root {
-      --background: 160 30% 4.5%;
-      --foreground: 150 20% 96%;
+      --background: 222 47% 7%;
+      --foreground: 220 25% 96%;
 
-      --card: 160 22% 7.5%;
-      --card-foreground: 150 20% 96%;
+      --card: 222 40% 11%;
+      --card-foreground: 220 25% 96%;
 
-      --popover: 160 22% 7.5%;
-      --popover-foreground: 150 20% 96%;
+      --popover: 222 40% 11%;
+      --popover-foreground: 220 25% 96%;
 
-      --primary: 156 64% 47%;
-      --primary-foreground: 160 40% 6%;
+      --primary: 45 76% 55%;
+      --primary-foreground: 222 47% 9%;
 
-      --secondary: 160 18% 12%;
-      --secondary-foreground: 150 20% 96%;
+      --secondary: 222 35% 15%;
+      --secondary-foreground: 220 25% 96%;
 
-      --muted: 160 16% 12%;
-      --muted-foreground: 150 9% 64%;
+      --muted: 222 30% 15%;
+      --muted-foreground: 220 14% 68%;
 
-      --accent: 158 28% 14%;
-      --accent-foreground: 150 60% 82%;
+      --accent: 222 35% 17%;
+      --accent-foreground: 45 80% 72%;
 
       --destructive: 0 62% 48%;
       --destructive-foreground: 0 0% 100%;
 
       --live: 351 85% 60%;
-      --warning: 38 92% 55%;
-      --success: 156 64% 47%;
+      --warning: 32 92% 55%;
+      --success: 210 80% 60%;
 
-      --border: 160 14% 16%;
-      --input: 160 14% 16%;
-      --ring: 156 64% 47%;
+      --border: 222 25% 20%;
+      --input: 222 25% 20%;
+      --ring: 45 76% 55%;
     }
   }
 
@@ -82,37 +82,37 @@
      Antes as variáveis escuras só existiam no @media acima, então escolher
      "Escuro" no app com o sistema em claro não mudava nada. */
   .dark {
-    --background: 160 30% 4.5%;
-    --foreground: 150 20% 96%;
+    --background: 222 47% 7%;
+    --foreground: 220 25% 96%;
 
-    --card: 160 22% 7.5%;
-    --card-foreground: 150 20% 96%;
+    --card: 222 40% 11%;
+    --card-foreground: 220 25% 96%;
 
-    --popover: 160 22% 7.5%;
-    --popover-foreground: 150 20% 96%;
+    --popover: 222 40% 11%;
+    --popover-foreground: 220 25% 96%;
 
-    --primary: 156 64% 47%;
-    --primary-foreground: 160 40% 6%;
+    --primary: 45 76% 55%;
+    --primary-foreground: 222 47% 9%;
 
-    --secondary: 160 18% 12%;
-    --secondary-foreground: 150 20% 96%;
+    --secondary: 222 35% 15%;
+    --secondary-foreground: 220 25% 96%;
 
-    --muted: 160 16% 12%;
-    --muted-foreground: 150 9% 64%;
+    --muted: 222 30% 15%;
+    --muted-foreground: 220 14% 68%;
 
-    --accent: 158 28% 14%;
-    --accent-foreground: 150 60% 82%;
+    --accent: 222 35% 17%;
+    --accent-foreground: 45 80% 72%;
 
     --destructive: 0 62% 48%;
     --destructive-foreground: 0 0% 100%;
 
     --live: 351 85% 60%;
-    --warning: 38 92% 55%;
-    --success: 156 64% 47%;
+    --warning: 32 92% 55%;
+    --success: 210 80% 60%;
 
-    --border: 160 14% 16%;
-    --input: 160 14% 16%;
-    --ring: 156 64% 47%;
+    --border: 222 25% 20%;
+    --input: 222 25% 20%;
+    --ring: 45 76% 55%;
   }
 }
 
@@ -188,7 +188,7 @@
 
   /* Título de seção: "AO VIVO AGORA", "PRÓXIMOS JOGOS" etc. */
   .section-title {
-    @apply flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-muted-foreground;
+    @apply flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-muted-foreground;
   }
 
   /* Selo "ao vivo": ponto pulsante + minuto, sempre no mesmo formato. */
@@ -196,16 +196,21 @@
     @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-live px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white shadow-sm;
   }
 
-  /* Cartão-hero em gradiente de gramado (home e placar do detalhe). */
+  /* Cartão-hero em gradiente azul-marinho com brilho dourado
+     (home e placar do detalhe). O "ao vivo" continua vermelho. */
   .hero-pitch {
     background:
-      radial-gradient(120% 120% at 8% 0%, #14532d 0%, #082219 55%, #04120e 100%);
-    border: 1px solid hsl(var(--primary) / 0.25);
-    box-shadow: 0 16px 40px -18px hsl(160 60% 20% / 0.55);
+      radial-gradient(60% 80% at 95% 0%, hsl(45 80% 55% / 0.28), transparent 60%),
+      radial-gradient(120% 120% at 8% 0%, #1e40af 0%, #0b1530 55%, #050914 100%);
+    border: 1px solid hsl(45 76% 55% / 0.4);
+    box-shadow:
+      0 16px 40px -18px hsl(222 47% 10% / 0.6),
+      0 0 0 1px hsl(45 76% 55% / 0.08);
   }
   .dark .hero-pitch {
     background:
-      radial-gradient(120% 120% at 8% 0%, #166534 0%, #052e1b 55%, #02120a 100%);
+      radial-gradient(60% 80% at 95% 0%, hsl(45 80% 55% / 0.32), transparent 60%),
+      radial-gradient(120% 120% at 8% 0%, #1d4ed8 0%, #0a1128 55%, #04081a 100%);
   }
 
   .live-dot {
@@ -228,6 +233,44 @@
   /* Anel pulsante ao redor do minuto ao vivo (placar grande). */
   .live-ring {
     animation: live-ring 1.8s ease-out infinite;
+  }
+
+  /* Entrada suave das seções (fade + subida leve). O atraso vem do
+     `animation-delay` inline de cada seção, em cascata, para a Home
+     "montar" de cima para baixo sem pesar no celular (só transform e
+     opacidade, que o navegador anima na GPU). */
+  .anim-fade-up {
+    animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Flash dourado sutil no placar ao vivo quando o número muda: a
+     animação é re-disparada pelo `key={score}` no MatchCard. */
+  .anim-score-flash {
+    animation: score-flash 0.9s ease-out;
+  }
+
+  /* Entrada do painel ao trocar de aba (detalhe da partida). O painel
+     monta/desmonta a cada troca, então a animação toca de novo. */
+  .anim-tab-panel {
+    animation: tab-fade 0.25s ease-out both;
+  }
+
+  /* Brilho dourado que atravessa o hero de tempos em tempos. O ::after
+     fica abaixo do conteúdo (z-10) e fora da área de toque. */
+  .hero-shine::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      105deg,
+      transparent 42%,
+      hsl(45 80% 55% / 0.12) 50%,
+      transparent 58%
+    );
+    transform: translateX(-100%);
+    animation: hero-shine 7s ease-in-out infinite;
   }
 
   .tabular {
@@ -291,6 +334,48 @@
   }
   100% {
     box-shadow: 0 0 0 0 hsl(var(--live) / 0);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes score-flash {
+  0% {
+    box-shadow: 0 0 0 0 hsl(45 80% 55% / 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 8px hsl(45 80% 55% / 0);
+  }
+}
+
+@keyframes tab-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-shine {
+  0%,
+  55% {
+    transform: translateX(-100%);
+  }
+  85%,
+  100% {
+    transform: translateX(100%);
   }
 }
 

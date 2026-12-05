@@ -268,12 +268,12 @@ export default function MatchDetailClient({
         {/* Hero Scoreboard Stadium Card */}
         <div className="hero-pitch relative overflow-hidden rounded-[1.75rem] p-5 text-white shadow-glow">
           <div className="pointer-events-none absolute -right-10 -top-16 h-44 w-44 rounded-full bg-primary/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-20 left-1/4 h-40 w-40 rounded-full bg-emerald-400/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-20 left-1/4 h-40 w-40 rounded-full bg-amber-400/15 blur-3xl" />
 
           {/* Header Tag */}
           <div className="relative z-10 flex items-center justify-between gap-2 text-xs text-white/80 pb-3 border-b border-white/10">
             <div className="flex items-center gap-1.5 min-w-0 flex-1 font-bold uppercase tracking-wider text-[11px]">
-              <Trophy className="w-3.5 h-3.5 flex-shrink-0 text-emerald-300" />
+              <Trophy className="w-3.5 h-3.5 flex-shrink-0 text-amber-300" />
               <span className="truncate">
                 {match.competition}
                 {match.competitionCountry ? ` • ${match.competitionCountry}` : ""}
@@ -287,7 +287,7 @@ export default function MatchDetailClient({
               </span>
             ) : isFinished ? (
               <span className="inline-flex flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-white/10 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-white/85">
-                <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                <CheckCircle2 className="h-3 w-3 text-amber-400" />
                 Finalizado
               </span>
             ) : (
@@ -370,7 +370,7 @@ export default function MatchDetailClient({
           {/* Footer Venue & Local Time */}
           <div className="relative z-10 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between text-xs text-white/70 gap-2">
             <div className="flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-emerald-300" />
+              <MapPin className="w-3.5 h-3.5 text-amber-300" />
               <span>
                 {match.venue && match.venue !== "Local a confirmar"
                   ? match.venue
@@ -379,7 +379,7 @@ export default function MatchDetailClient({
             </div>
 
             <div className="flex items-center gap-1.5 text-[11px]">
-              <Clock className="w-3.5 h-3.5 text-emerald-300" />
+              <Clock className="w-3.5 h-3.5 text-amber-300" />
               <span>Horário previsto: {matchTime}</span>
             </div>
           </div>
@@ -477,7 +477,7 @@ export default function MatchDetailClient({
             id="tab-stats"
             role="tabpanel"
             aria-labelledby="tab-btn-stats"
-            className="space-y-3"
+            className="anim-tab-panel space-y-3"
           >
             <MatchStatsPanel
               stats={matchStats}
@@ -497,7 +497,7 @@ export default function MatchDetailClient({
             id="tab-prob"
             role="tabpanel"
             aria-labelledby="tab-btn-prob"
-            className="space-y-3"
+            className="anim-tab-panel space-y-3"
           >
             <WinProbabilityPanel
               probability={probability}
@@ -509,7 +509,7 @@ export default function MatchDetailClient({
 
         {/* Tab 1: Lances / Timeline */}
         {activeTab === "lances" && (
-          <div id="tab-lances" role="tabpanel" aria-labelledby="tab-btn-lances" className="space-y-3">
+          <div id="tab-lances" role="tabpanel" aria-labelledby="tab-btn-lances" className="anim-tab-panel space-y-3">
             {events.length > 0 ? (
               <div className="surface p-4">
                 <div className="flex items-center justify-between">
@@ -653,7 +653,7 @@ export default function MatchDetailClient({
             id="tab-tabela"
             role="tabpanel"
             aria-labelledby="tab-btn-tabela"
-            className="surface space-y-3 overflow-hidden p-4"
+            className="surface anim-tab-panel space-y-3 overflow-hidden p-4"
           >
             <h3 className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-muted-foreground">
               <Trophy className="h-3.5 w-3.5 text-primary" />

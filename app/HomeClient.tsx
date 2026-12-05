@@ -67,7 +67,7 @@ function StatTile({
       <span className={cn("tabular text-2xl font-black leading-none", toneClass)}>
         {value}
       </span>
-      <span className="text-[9.5px] font-black uppercase tracking-[0.1em] text-muted-foreground">
+      <span className="text-[10px] font-black uppercase tracking-[0.1em] text-muted-foreground">
         {label}
       </span>
       {hint && <span className="text-[9px] text-muted-foreground/70">{hint}</span>}
@@ -77,7 +77,7 @@ function StatTile({
 
 const QUICK_LINKS = [
   { href: "/jogos", label: "Jogos", icon: SoccerBallIcon, tone: "bg-primary/10 text-primary" },
-  { href: "/analise", label: "Análise", icon: Activity, tone: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+  { href: "/analise", label: "Análise", icon: Activity, tone: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
   { href: "/classificacao", label: "Tabela", icon: Trophy, tone: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
   { href: "/times", label: "Times", icon: Users, tone: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
   { href: "/noticias", label: "Notícias", icon: Newspaper, tone: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
@@ -147,13 +147,13 @@ export default function HomeClient({ initialSummary, initialRecent }: HomeClient
     >
       <div className="flex flex-col gap-5 pb-6 animate-in fade-in duration-300">
         {/* Hero */}
-        <div className="hero-pitch relative overflow-hidden rounded-[1.75rem] p-5 text-white shadow-glow">
-          <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-emerald-500/25 blur-3xl" />
+        <div className="hero-pitch hero-shine anim-fade-up relative overflow-hidden rounded-[1.75rem] p-5 text-white shadow-glow">
+          <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-amber-400/30 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-20 left-1/3 h-40 w-40 rounded-full bg-sky-400/10 blur-3xl" />
 
           <div className="relative z-10 space-y-3">
             <div className="flex items-start justify-between gap-2">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-300 backdrop-blur-md">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-amber-300 backdrop-blur-md">
                 <Sparkles className="h-3 w-3" />
                 <span>Visão do dia</span>
               </div>
@@ -203,28 +203,22 @@ export default function HomeClient({ initialSummary, initialRecent }: HomeClient
           </div>
         </div>
 
-        {/* Totais do dia */}
-        {totals && (
-          <section aria-label="Totais do dia" className="grid grid-cols-3 gap-2">
-            <StatTile label="Ao vivo" value={totals.live} tone={totals.live > 0 ? "live" : "default"} />
-            <StatTile label="Encerrados" value={totals.finished} tone="primary" />
-            <StatTile label="Agendados" value={totals.upcoming} tone="warning" />
-            <StatTile label="Ligas" value={totals.competitions} />
-            <StatTile label="Países" value={totals.countries} />
-            <StatTile label="Total" value={totals.matches} hint="partidas" />
-          </section>
-        )}
-
-        {/* Partidas ao vivo */}
-        <section aria-label="Partidas ao vivo" className="space-y-2">
+        {/* Partidas ao vivo — sempre logo após o hero, no topo da Home */}
+        <section aria-label="Partidas ao vivo" className="anim-fade-up space-y-2" style={{ animationDelay: "60ms" }}>
           <div className="flex items-center justify-between px-0.5">
             <h2 className="section-title !text-live">
-              <Radio className="h-3 w-3" />
+              <Radio className="h-3.5 w-3.5" />
               <span>Ao vivo agora</span>
+              {liveMatches.length > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-live px-2 py-0.5 text-[10px] font-black normal-case tracking-normal text-white">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+                  {liveMatches.length} {liveMatches.length === 1 ? "jogo" : "jogos"}
+                </span>
+              )}
             </h2>
-            <Link href="/jogos" className="flex items-center gap-0.5 text-[10px] font-bold text-primary hover:underline">
+            <Link href="/jogos" className="flex items-center gap-0.5 rounded-full bg-primary/10 px-2.5 py-1.5 text-[11px] font-black text-primary hover:bg-primary/20">
               Ver todos
-              <ChevronRight className="h-3 w-3" />
+              <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
@@ -251,15 +245,27 @@ export default function HomeClient({ initialSummary, initialRecent }: HomeClient
           )}
         </section>
 
+        {/* Totais do dia */}
+        {totals && (
+          <section aria-label="Totais do dia" className="anim-fade-up grid grid-cols-3 gap-2" style={{ animationDelay: "120ms" }}>
+            <StatTile label="Ao vivo" value={totals.live} tone={totals.live > 0 ? "live" : "default"} />
+            <StatTile label="Encerrados" value={totals.finished} tone="primary" />
+            <StatTile label="Agendados" value={totals.upcoming} tone="warning" />
+            <StatTile label="Ligas" value={totals.competitions} />
+            <StatTile label="Países" value={totals.countries} />
+            <StatTile label="Total" value={totals.matches} hint="partidas" />
+          </section>
+        )}
+
         {/* Próximos jogos */}
         {upcomingMatches.length > 0 && (
-          <section aria-label="Próximos jogos" className="space-y-2">
+          <section aria-label="Próximos jogos" className="anim-fade-up space-y-2" style={{ animationDelay: "180ms" }}>
             <div className="flex items-center justify-between px-0.5">
               <h2 className="section-title">
                 <CalendarClock className="h-3 w-3 text-primary" />
                 <span>Próximos jogos</span>
               </h2>
-              <Link href="/jogos" className="flex items-center gap-0.5 text-[10px] font-bold text-primary hover:underline">
+              <Link href="/jogos" className="flex items-center gap-0.5 text-[11px] font-black text-primary hover:underline">
                 Ver todos
                 <ChevronRight className="h-3 w-3" />
               </Link>
@@ -274,13 +280,13 @@ export default function HomeClient({ initialSummary, initialRecent }: HomeClient
 
         {/* Últimos resultados */}
         {recent.length > 0 && (
-          <section aria-label="Últimos resultados" className="space-y-2">
+          <section aria-label="Últimos resultados" className="anim-fade-up space-y-2" style={{ animationDelay: "240ms" }}>
             <div className="flex items-center justify-between px-0.5">
               <h2 className="section-title">
                 <Trophy className="h-3 w-3 text-primary" />
                 <span>Últimos resultados</span>
               </h2>
-              <Link href="/jogos" className="flex items-center gap-0.5 text-[10px] font-bold text-primary hover:underline">
+              <Link href="/jogos" className="flex items-center gap-0.5 text-[11px] font-black text-primary hover:underline">
                 Ver todos
                 <ChevronRight className="h-3 w-3" />
               </Link>
@@ -295,13 +301,13 @@ export default function HomeClient({ initialSummary, initialRecent }: HomeClient
 
         {/* Destaques: artilharia + notícia */}
         {(topScorers.length > 0 || featuredNews) && (
-          <section aria-label="Destaques" className="space-y-2">
+          <section aria-label="Destaques" className="anim-fade-up space-y-2" style={{ animationDelay: "300ms" }}>
             <div className="flex items-center justify-between px-0.5">
               <h2 className="section-title">
                 <Medal className="h-3 w-3 text-warning" />
                 <span>Destaques</span>
               </h2>
-              <Link href="/classificacao" className="flex items-center gap-0.5 text-[10px] font-bold text-primary hover:underline">
+              <Link href="/classificacao" className="flex items-center gap-0.5 text-[11px] font-black text-primary hover:underline">
                 Ver tabela
                 <ChevronRight className="h-3 w-3" />
               </Link>
@@ -316,31 +322,31 @@ export default function HomeClient({ initialSummary, initialRecent }: HomeClient
         )}
 
         {/* Atalhos */}
-        <section aria-label="Seções do app" className="grid grid-cols-5 gap-1.5">
+        <section aria-label="Seções do app" className="anim-fade-up grid grid-cols-5 gap-1.5" style={{ animationDelay: "360ms" }}>
           {QUICK_LINKS.map((link) => {
             const Icon = link.icon
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className="surface surface-hover press flex flex-col items-center gap-1 p-2.5 text-center"
+                className="surface surface-hover press flex flex-col items-center gap-1.5 p-3 text-center"
               >
-                <span className={cn("flex h-8 w-8 items-center justify-center rounded-xl", link.tone)}>
+                <span className={cn("flex h-9 w-9 items-center justify-center rounded-xl", link.tone)}>
                   <Icon className="h-4 w-4" />
                 </span>
-                <span className="text-[9.5px] font-black leading-none text-foreground">{link.label}</span>
+                <span className="text-[10.5px] font-black leading-tight text-foreground">{link.label}</span>
               </Link>
             )
           })}
         </section>
 
         {/* Ligas em destaque */}
-        <section aria-label="Ligas em destaque" className="surface p-4">
+        <section aria-label="Ligas em destaque" className="surface anim-fade-up p-4" style={{ animationDelay: "420ms" }}>
           <div className="flex items-center justify-between">
             <h3 className="text-[10px] font-black uppercase tracking-[0.12em] text-muted-foreground">
               Ligas em destaque
             </h3>
-            <Link href="/classificacao" className="text-[10px] font-bold text-primary hover:underline">
+            <Link href="/classificacao" className="text-[11px] font-black text-primary hover:underline">
               Ver todas →
             </Link>
           </div>

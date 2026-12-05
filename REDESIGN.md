@@ -64,11 +64,59 @@ escalações, sem H2H detalhado, sem xG e sem odds reais.
 - **BottomNav:** ícones maiores, item ativo com indicador, selo de jogos
   ao vivo com anel pulsante, vidro + sombra de elevação.
 
+## Estilo premium azul-marinho + dourado (dez/2026)
+
+Segunda versão visual, a pedido do usuário (não gostou do verde de
+gramado). Troca só a aparência — rotas, componentes, endpoints e lógica
+de dados continuam iguais.
+
+- **Paleta:** fundo azul-marinho bem escuro (`222 47% 7%`), superfícies
+  azul-petróleo (`222 40% 11%`), texto claro. Cor primária/destaque é o
+  dourado `#C9A227` / `#E5B84B` (`--primary: 45 76% 55%` no escuro, texto
+  azul-marinho sobre ele; no claro, dourado mais escuro `43 72% 36%` com
+  texto branco). Dourado usado em: botões (ex.: "Ligas"), abas ativas e
+  item ativo da BottomNav, links "Ver todos", selo do hero, logo do
+  Header (gradiente âmbar → dourado), brilho do `.hero-pitch` e sombras
+  `glow`. `tailwind.config.ts`: paleta `futebol` (verde) virou tons de
+  azul-marinho; `success` virou azul (não há mais verde primário).
+- **Hero (`.hero-pitch`):** gradiente azul-marinho (`#1e40af` →
+  `#0b1530` → `#050914`) com brilho dourado no canto, borda dourada
+  sutil. Sem verde.
+- **"Ao vivo" continua vermelho** (`--live`, selo e barra lateral do
+  MatchCard) para não confundir com o dourado.
+- **Mais intuitivo:** seção "Ao vivo agora" logo após o hero (antes
+  ficava depois dos totais), com selo vermelho com o contador de jogos
+  ao vivo; botão "Ver todos" maior, em pílula dourada; links "Ver todos"
+  / "Ver tabela" maiores (11px, `font-black`); títulos de seção 11px;
+  atalhos da Home maiores (ícone 36px, rótulo 10.5px); BottomNav com
+  rótulos 10px e área de toque maior.
+
+## Animações (dez/2026 — só animações, sem mudar cores)
+
+- **Entrada da Home (`.anim-fade-up`, `fade-up` 0.45s):** hero, "Ao vivo",
+  totais, "Próximos jogos", "Últimos resultados", "Destaques", atalhos e
+  "Ligas em destaque" entram em cascata (atraso de 60ms entre seções, até
+  420ms). Só `transform` + `opacidade`, animados na GPU.
+- **Brilho do hero (`.hero-shine`, `hero-shine` 7s):** faixa dourada que
+  atravessa o hero de tempos em tempos, abaixo do conteúdo (z-10).
+- **"Ao vivo" pulsante:** `.live-dot` e `.live-ring` já existiam (1.8s) e
+  foram mantidos — ponto e anel vermelhos pulsando no selo e no minuto.
+- **Placar ao vivo (`.anim-score-flash`, `score-flash` 0.9s):** flash
+  dourado no número do placar quando o gol sai — o `key={score}` no
+  `MatchCard` remonta o placar e re-dispara a animação a cada mudança.
+- **Cards com vida:** `MatchCard` já levantava no hover; ganhou
+  `active:scale-[0.99]` no toque. Atalhos já tinham `surface-hover` +
+  `press`.
+- **Troca de abas (`.anim-tab-panel`, `tab-fade` 0.25s):** painéis
+  Lances / Números / Prob. / Tabela do detalhe da partida entram com
+  fade + subida leve a cada troca (montam/desmontam por aba).
+- **Acessibilidade:** o bloco `prefers-reduced-motion: reduce` já
+  existente em `globals.css` zera a duração das animações para quem
+  pediu menos movimento no sistema.
+
 ## Pendente (não feito aqui)
 
-- `npm run lint`, `npx tsc --noEmit`, `npm test` e `npm run build` **não
-  foram rodados** — rodar no computador antes de commitar.
-- O clone local estava em `396232f`, anterior ao commit `73265f7`
-  (remoção do cron do `vercel.json`) e ao `.npmrc`: antes de commitar,
-  dar `git pull --rebase` para não perder essas mudanças.
-- Nenhum commit ou push foi feito.
+- Nenhum commit ou push foi feito: as mudanças estão prontas no clone
+  local, em dia com `origin/main` (`9ca4e09`, CI Node 24).
+- `npm run lint`, `npx tsc --noEmit`, `npm test` e `npm run build` foram
+  rodados localmente com Node 24 nesta etapa (ver relatório da tarefa).

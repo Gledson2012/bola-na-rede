@@ -51,7 +51,7 @@ export function BottomNav() {
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "press relative flex flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-2 text-[9px] font-black transition-all",
+                  "press relative flex flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-2.5 text-[10px] font-black transition-all",
                   isActive
                     ? "bg-primary text-primary-foreground shadow-md"
                     : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"

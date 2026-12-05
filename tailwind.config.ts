@@ -77,17 +77,17 @@ const config: Config = {
           foreground: "hsl(var(--card-foreground))",
         },
         futebol: {
-          50: "#ecfdf5",
-          100: "#d1fae5",
-          200: "#a7f3d0",
-          300: "#6ee7b7",
-          400: "#34d399",
-          500: "#10b981",
-          600: "#059669",
-          700: "#047857",
-          800: "#065f46",
-          900: "#064e3b",
-          950: "#022c22",
+          50: "#eef2ff",
+          100: "#dbe4ff",
+          200: "#b9c8ff",
+          300: "#8ba3f5",
+          400: "#5b7de8",
+          500: "#3b5fd6",
+          600: "#2c4ab8",
+          700: "#243a92",
+          800: "#1b2c6e",
+          900: "#101d4a",
+          950: "#070d24",
         },
       },
       borderRadius: {
@@ -98,7 +98,7 @@ const config: Config = {
       boxShadow: {
         card: "0 1px 2px hsl(var(--foreground) / 0.05)",
         lift: "0 12px 32px -16px hsl(var(--foreground) / 0.18)",
-        glow: "0 16px 40px -18px hsl(160 60% 20% / 0.55)",
+        glow: "0 16px 40px -18px hsl(222 47% 10% / 0.6), 0 0 24px -6px hsl(45 76% 55% / 0.35)",
       },
       keyframes: {
         "accordion-down": {

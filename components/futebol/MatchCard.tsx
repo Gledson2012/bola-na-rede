@@ -47,8 +47,12 @@ const TeamLine = memo(function TeamLine({
       </span>
       {hasScore && (
         <span
+          // `key={score}` remonta o placar quando o número muda, então o
+          // flash dourado toca de novo a cada gol (só em jogo ao vivo).
+          key={score}
           className={cn(
             "tabular flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-[16px] leading-none",
+            isLive && "anim-score-flash",
             isLive
               ? "bg-live/10 font-black text-live"
               : isWinner
@@ -96,7 +100,7 @@ export const MatchCard = memo(
     return (
       <div
         className={cn(
-          "group relative flex items-stretch overflow-hidden rounded-3xl border bg-card transition-all duration-150 hover:-translate-y-px hover:shadow-lift",
+          "group relative flex items-stretch overflow-hidden rounded-3xl border bg-card transition-all duration-150 hover:-translate-y-px hover:shadow-lift active:scale-[0.99]",
           isLive
             ? "border-live/40 bg-live/[0.04] shadow-[0_8px_24px_-12px_rgba(220,38,38,0.45)]"
             : "border-border/80 hover:border-primary/40"

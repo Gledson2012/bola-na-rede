@@ -146,7 +146,7 @@ export function NewsCard({
 
           {/* Title and Excerpt overlay */}
           <div className="absolute bottom-4 left-4 right-4 z-10 space-y-1.5 text-white">
-            <h2 className="line-clamp-2 text-base font-black leading-tight drop-shadow-md transition-colors group-hover:text-emerald-300 sm:text-xl">
+            <h2 className="line-clamp-2 text-base font-black leading-tight drop-shadow-md transition-colors group-hover:text-amber-300 sm:text-xl">
               {title}
             </h2>
             <p className="line-clamp-2 text-xs font-normal leading-relaxed text-white/80 drop-shadow-sm sm:text-sm">
@@ -159,7 +159,7 @@ export function NewsCard({
               </span>
               <span>•</span>
               <span>{news.readTime} de leitura</span>
-              <span className="ml-auto inline-flex items-center gap-1 font-bold text-emerald-300 transition-transform group-hover:translate-x-1">
+              <span className="ml-auto inline-flex items-center gap-1 font-bold text-amber-300 transition-transform group-hover:translate-x-1">
                 <span>Ler matéria</span>
                 <Eye className="w-3.5 h-3.5" />
               </span>

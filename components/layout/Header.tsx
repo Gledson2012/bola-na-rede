@@ -165,7 +165,7 @@ export const Header = memo(function Header() {
       <header className="sticky top-0 z-40 w-full border-b border-border/50 bg-background/85 shadow-[0_8px_24px_-16px_rgba(0,0,0,0.4)] backdrop-blur-xl">
         <div className="flex items-center justify-between gap-2 px-4 py-2.5 safe-area-top">
           <Link href="/" className="group flex min-w-0 items-center gap-2.5">
-            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-primary text-primary-foreground shadow-glow transition-transform group-active:scale-95">
+            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-300 via-amber-400 to-primary text-primary-foreground shadow-glow transition-transform group-active:scale-95">
               <SoccerBallIcon className="h-5 w-5" />
             </span>
             <span className="min-w-0">
