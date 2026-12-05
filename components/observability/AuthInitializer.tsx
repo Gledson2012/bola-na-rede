@@ -2,29 +2,60 @@
 
 import { useEffect, useState } from "react"
 import { useFavoritesStore } from "@/lib/store"
-import { verifyToken } from "@/lib/auth"
+import { decodeTokenPayload, isTokenExpired } from "@/lib/auth-client"
+
+interface StoredUser {
+  id: string
+  email: string
+  name: string
+}
+
+function clearStoredSession(): void {
+  try {
+    localStorage.removeItem("auth_token")
+    localStorage.removeItem("auth_user")
+  } catch {
+    // localStorage bloqueado: nada a limpar.
+  }
+}
 
 function loadStoredUser(): {
-  user: { id: string; email: string; name: string } | null
+  user: StoredUser | null
   token: string | null
 } {
   if (typeof window === "undefined") return { user: null, token: null }
 
-  const token = localStorage.getItem("auth_token")
-  const userJson = localStorage.getItem("auth_user")
+  let token: string | null = null
+  let userJson: string | null = null
+  try {
+    token = localStorage.getItem("auth_token")
+    userJson = localStorage.getItem("auth_user")
+  } catch {
+    return { user: null, token: null }
+  }
   if (!token || !userJson) return { user: null, token: null }
 
-  const payload = verifyToken(token)
-  if (!payload) {
-    localStorage.removeItem("auth_token")
-    localStorage.removeItem("auth_user")
+  const payload = decodeTokenPayload(token)
+  if (isTokenExpired(payload)) {
+    clearStoredSession()
     return { user: null, token: null }
   }
 
   try {
-    const user = JSON.parse(userJson) as { id: string; email: string; name: string }
-    return { user, token }
+    const parsed = JSON.parse(userJson) as Partial<StoredUser>
+    if (
+      typeof parsed.id !== "string" ||
+      typeof parsed.email !== "string" ||
+      typeof parsed.name !== "string" ||
+      // O usuário salvo precisa ser o dono do token.
+      (payload?.userId && parsed.id !== payload.userId)
+    ) {
+      clearStoredSession()
+      return { user: null, token: null }
+    }
+    return { user: parsed as StoredUser, token }
   } catch {
+    clearStoredSession()
     return { user: null, token: null }
   }
 }
@@ -32,8 +63,9 @@ function loadStoredUser(): {
 /**
  * Restaura a sessão de autenticação do localStorage ao montar o app.
  *
- * Se houver um token válido, carrega o usuário e dispara a sincronização de
- * favoritos com o servidor. Se o token estiver expirado, limpa o localStorage.
+ * Se houver um token não expirado, carrega o usuário e dispara a sincronização
+ * de favoritos com o servidor. Se o token estiver expirado ou corrompido,
+ * limpa o localStorage.
  */
 export function AuthInitializer() {
   const { setUser } = useFavoritesStore()

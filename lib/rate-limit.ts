@@ -61,11 +61,15 @@ export async function checkRateLimit(
 
 /** Identifica o cliente pelo IP encaminhado pela borda. */
 export function clientKey(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for") ?? ""
-  const ip =
-    forwarded.split(",")[0]?.trim() ||
+  // Cabeçalhos definidos pela plataforma de borda têm prioridade: são os que o
+  // cliente não consegue forjar. XFF fica como último recurso.
+  const platformIp =
+    headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
     headers.get("x-real-ip")?.trim() ||
-    "desconhecido"
+    ""
+  const forwarded = headers.get("x-forwarded-for") ?? ""
+  const ip = platformIp || forwarded.split(",")[0]?.trim() || "desconhecido"
 
-  return ip
+  // Limita o tamanho: a chave é gravada no Redis e não pode crescer sem limite.
+  return ip.slice(0, 64)
 }

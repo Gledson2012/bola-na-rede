@@ -103,4 +103,27 @@ describe("getUpstreamJson", () => {
       getUpstreamJson<{ code: number; data: unknown[] }>("/matches/test")
     ).rejects.toThrow(TypeError)
   })
+
+  it("não serve do cache depois do TTL expirado", async () => {
+    vi.useFakeTimers()
+    try {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: vi.fn().mockResolvedValue({ code: 200, data: [{ id: "1" }] }),
+      } as unknown as Response)
+
+      await getUpstreamJson<unknown[]>("/matches/expira", {
+        fallbackTtlSeconds: 5,
+      })
+
+      vi.advanceTimersByTime(6_000)
+      global.fetch = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"))
+
+      await expect(
+        getUpstreamJson<unknown[]>("/matches/expira", { fallbackTtlSeconds: 5 })
+      ).rejects.toThrow(TypeError)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

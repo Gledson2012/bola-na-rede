@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { signToken, registerSession } from "@/lib/auth"
+import { signToken, registerSession, touchUser } from "@/lib/auth"
 import { checkRateLimit, clientKey } from "@/lib/rate-limit"
 import { getUserIdByEmail, getUser, comparePassword } from "@/lib/auth"
 
@@ -39,23 +39,39 @@ export async function POST(request: NextRequest) {
   if (!email || !password) {
     return NextResponse.json({ error: "E-mail e senha são obrigatórios." }, { status: 400 })
   }
-
-  const userId = await getUserIdByEmail(email)
-  if (!userId) {
-    // Não revelar se o e-mail existe
-    return NextResponse.json({ error: "E-mail ou senha inválidos." }, { status: 401 })
+  if (email.length > 254 || password.length > 128) {
+    return NextResponse.json({ error: "E-mail ou senha inválidos." }, { status: 400 })
   }
 
-  const user = await getUser(userId)
-  if (!user || !comparePassword(password, user.passwordHash)) {
-    return NextResponse.json({ error: "E-mail ou senha inválidos." }, { status: 401 })
+  try {
+    const userId = await getUserIdByEmail(email)
+    if (!userId) {
+      // Não revelar se o e-mail existe
+      return NextResponse.json({ error: "E-mail ou senha inválidos." }, { status: 401 })
+    }
+
+    const user = await getUser(userId)
+    if (!user || !comparePassword(password, user.passwordHash)) {
+      return NextResponse.json({ error: "E-mail ou senha inválidos." }, { status: 401 })
+    }
+
+    const token = signToken({ userId, email: user.email })
+    await registerSession(token, userId)
+    // Migra contas antigas (com TTL) para o registro permanente e renova o índice.
+    await touchUser(userId, user).catch((error) => {
+      console.warn("[auth/login] falha ao renovar o registro do usuário:", error)
+    })
+
+    return NextResponse.json({
+      user: { id: userId, email: user.email, name: user.name },
+      token,
+    })
+  } catch (error) {
+    // Redis fora do ar (ou segredo ausente) não pode virar um 500 opaco.
+    console.error("[auth/login] falha ao autenticar:", error)
+    return NextResponse.json(
+      { error: "Serviço de autenticação indisponível. Tente novamente em instantes." },
+      { status: 503 }
+    )
   }
-
-  const token = signToken({ userId, email: user.email })
-  await registerSession(token, userId)
-
-  return NextResponse.json({
-    user: { id: userId, email: user.email, name: user.name },
-    token,
-  })
 }

@@ -104,23 +104,3 @@ export function logPerformance(metricName: string, startTime: number) {
     }
   }
 }
-
-/**
- * Hook para medir tempo de renderização.
- */
-export function useRenderTime(componentName: string) {
-  const renderStart = useRef<number>(0)
-
-  // Inicializa no primeiro efeito, não durante render
-  useEffect(() => {
-    if (renderStart.current === 0) {
-      renderStart.current = performance.now()
-    }
-  }, [])
-
-  useEffect(() => {
-    if (renderStart.current > 0) {
-      logPerformance(`${componentName} render`, renderStart.current)
-    }
-  })
-}

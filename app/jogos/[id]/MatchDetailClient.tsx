@@ -13,7 +13,7 @@ import {
   ArrowLeft, Clock, Trophy, MapPin, Share2, Star, Bell,
   ShieldAlert, CheckCircle2, Info
 } from "lucide-react"
-import { cn, formatTime } from "@/lib/utils"
+import { cn, formatTime, matchDayLabel } from "@/lib/utils"
 import {
   eventKind,
   localizeEventDetail,
@@ -146,6 +146,7 @@ export default function MatchDetailClient({
   const isPinned = isPinnedMatch(match.id)
   const isReminded = hasReminder(match.id)
   const matchTime = match.kickoff || (match.date ? formatTime(match.date) : "A definir")
+  const dayLabel = matchDayLabel(match)
 
   return (
     <ErrorBoundary fallback={(reset) => (<ErrorFallback message="Erro ao renderizar detalhes da partida" onRetry={() => { reset(); refetch() }} />)}>
@@ -287,7 +288,7 @@ export default function MatchDetailClient({
                     {matchTime}
                   </span>
                   <span className="text-[9px] uppercase tracking-wider text-white/60 mt-1 font-semibold">
-                    Início
+                    Início · {dayLabel ?? "data não informada"}
                   </span>
                 </div>
               )}

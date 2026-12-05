@@ -40,6 +40,7 @@ function match(
     status: "upcoming",
     minute: null,
     date: "2026-10-22T16:00:00.000Z",
+    dateIsReal: true,
     competition: "Brasileirão",
     kickoff: "16:00",
     ...overrides,

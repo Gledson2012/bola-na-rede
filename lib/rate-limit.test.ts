@@ -73,4 +73,24 @@ describe("clientKey", () => {
     )
     expect(clientKey(new Headers())).toBe("desconhecido")
   })
+
+  it("prioriza cabeçalhos da plataforma sobre x-forwarded-for", () => {
+    const headers = new Headers({
+      "x-vercel-forwarded-for": "203.0.113.1",
+      "x-real-ip": "198.51.100.4",
+      "x-forwarded-for": "1.2.3.4",
+    })
+    expect(clientKey(headers)).toBe("203.0.113.1")
+
+    const withoutVercel = new Headers({
+      "x-real-ip": "198.51.100.4",
+      "x-forwarded-for": "1.2.3.4",
+    })
+    expect(clientKey(withoutVercel)).toBe("198.51.100.4")
+  })
+
+  it("trunca valores gigantes para não crescer a chave no Redis", () => {
+    const headers = new Headers({ "x-forwarded-for": "9".repeat(300) })
+    expect(clientKey(headers)).toHaveLength(64)
+  })
 })

@@ -22,6 +22,14 @@ export default function ConfiguracoesPage() {
       reminders: [],
       pinnedLeagues: [],
     })
+    // Outros dados salvos pelo app no mesmo storage.
+    try {
+      localStorage.removeItem("saved_news")
+      localStorage.removeItem("analise-filter")
+      localStorage.removeItem("analise-sort")
+    } catch {
+      // Storage bloqueado: o estado em memória já foi limpo.
+    }
     setCleared(true)
     setTimeout(() => setCleared(false), 2000)
   }

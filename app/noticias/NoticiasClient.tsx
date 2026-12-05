@@ -21,6 +21,20 @@ import { cn, formatRelativeTime, copyToClipboard } from "@/lib/utils"
 import { useToast } from "@/lib/use-toast"
 import type { News } from "@/types"
 
+/** Teto de notícias salvas no localStorage (~5 MB compartilhados com o resto). */
+const MAX_SAVED_NEWS = 100
+
+/** O mínimo para uma notícia salva poder ser renderizada sem quebrar. */
+function isNewsLike(value: unknown): value is News {
+  if (typeof value !== "object" || value === null) return false
+  const item = value as Partial<News>
+  return (
+    typeof item.id === "string" &&
+    typeof item.title === "string" &&
+    typeof item.excerpt === "string"
+  )
+}
+
 export default function NoticiasClient({
   initialNews,
 }: {
@@ -45,7 +59,11 @@ export default function NoticiasClient({
       const stored = localStorage.getItem("saved_news")
       if (!stored) return
       const parsed = JSON.parse(stored)
-      if (Array.isArray(parsed)) setSavedNews(parsed as News[])
+      if (!Array.isArray(parsed)) return
+      // Dados antigos/corrompidos não podem quebrar a lista.
+      setSavedNews(
+        parsed.filter(isNewsLike).slice(-MAX_SAVED_NEWS) as News[]
+      )
     } catch {
       setSavedNews([])
     }
@@ -55,7 +73,7 @@ export default function NoticiasClient({
     setSavedNews((prev) => {
       const exists = prev.some((item) => item.id === newsItem.id)
       if (exists) return prev
-      const updated = [...prev, newsItem]
+      const updated = [...prev, newsItem].slice(-MAX_SAVED_NEWS)
       try {
         localStorage.setItem("saved_news", JSON.stringify(updated))
       } catch {

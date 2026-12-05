@@ -81,6 +81,19 @@ describe("fetchEnrichedDate", () => {
     expect(date).toBeNull()
   })
 
+  it("recusa data de calendário inexistente em vez de contaminar a partida", async () => {
+    process.env.DATE_ENRICHMENT_URL = "https://enrich.test"
+    const source = getDateEnrichmentSource()!
+
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue({ date: "2026-02-31" }),
+    } as unknown as Response)
+
+    const date = await fetchEnrichedDate("match-1", source)
+    expect(date).toBeNull()
+  })
+
   it("deve usar cache quando disponível", async () => {
     process.env.DATE_ENRICHMENT_URL = "https://enrich.test"
     const source = getDateEnrichmentSource()!
@@ -98,11 +111,12 @@ describe("fetchEnrichedDate", () => {
 })
 
 describe("buildEnrichedMatchDate", () => {
-  it("deve usar data de hoje quando não há fonte configurada", async () => {
-    const result = await buildEnrichedMatchDate("match-1", "15:00")
-    expect(result).toContain("15:00:00.000Z")
+  it("deve usar data de hoje, marcada como não real, quando não há fonte", async () => {
+    const { iso, isReal } = await buildEnrichedMatchDate("match-1", "15:00")
+    expect(isReal).toBe(false)
+    expect(iso).toContain("15:00:00.000Z")
     // Deve ser uma data válida
-    expect(new Date(result).toISOString()).toBe(result)
+    expect(new Date(iso).toISOString()).toBe(iso)
   })
 
   it("deve usar data enriquecida quando disponível", async () => {
@@ -114,8 +128,9 @@ describe("buildEnrichedMatchDate", () => {
       json: vi.fn().mockResolvedValue({ date: "2026-12-25" }),
     } as unknown as Response)
 
-    const result = await buildEnrichedMatchDate("match-1", "15:00")
-    const date = new Date(result)
+    const { iso, isReal } = await buildEnrichedMatchDate("match-1", "15:00")
+    expect(isReal).toBe(true)
+    const date = new Date(iso)
     expect(date.getFullYear()).toBe(2026)
     expect(date.getMonth()).toBe(11) // 0-indexed, dezembro = 11
     expect(date.getDate()).toBe(25)

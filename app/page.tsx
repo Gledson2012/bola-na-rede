@@ -1,5 +1,3 @@
-"use client"
-
 import Link from "next/link"
 import { Trophy, TrendingUp, Newspaper, Users, ChevronRight, Sparkles } from "lucide-react"
 import { SoccerBallIcon } from "@/components/icons/soccer-ball"

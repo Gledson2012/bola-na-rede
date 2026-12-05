@@ -2,6 +2,7 @@ import type { ApiMatch, Match } from "@/types"
 import { mapApiMatchToMatch, mapApiMatchToMatchAsync } from "@/lib/api"
 import { getUpstreamJson } from "@/lib/upstream"
 import { getDateEnrichmentSource } from "@/lib/date-enrichment"
+import { mapWithConcurrency } from "@/lib/concurrency"
 import JogosClient from "./JogosClient"
 
 /**
@@ -18,7 +19,9 @@ async function loadInitialMatches(): Promise<Match[]> {
     })
     const source = getDateEnrichmentSource()
     if (source) {
-      return Promise.all(data.map(mapApiMatchToMatchAsync))
+      // Enriquecer todos de uma vez dispara uma chamada externa por partida;
+      // o limite evita rajada no provedor durante o render.
+      return mapWithConcurrency(data, 8, mapApiMatchToMatchAsync)
     }
     return data.map(mapApiMatchToMatch)
   } catch {

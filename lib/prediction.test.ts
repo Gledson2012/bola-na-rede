@@ -56,6 +56,7 @@ function matchFixture(overrides: Partial<Match> = {}): Match {
     status: "upcoming",
     minute: null,
     date: "2026-10-25T15:00:00.000Z",
+    dateIsReal: true,
     competition: "Campeonato Teste",
     competitionId: "test.1",
     ...overrides,

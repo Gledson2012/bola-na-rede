@@ -83,10 +83,11 @@ export function useAnalysis() {
 }
 
 // ===== TEAMS =====
-export function useTeams() {
+export function useTeams(enabled = true) {
   return useQuery({
     queryKey: ["teams", "all"],
     queryFn: () => api.teams().then((r) => r.map(mapApiTeamToTeam)),
+    enabled,
     ...cacheStrategies.teams,
   })
 }
@@ -164,12 +165,15 @@ export function useCompetitions() {
       try {
         const liveComps = await api.competitions()
         return ALL_COMPETITIONS.map((c) => {
-          const live = (liveComps || []).find(
-            (l: any) =>
+          const live = (liveComps || []).find((l) => {
+            if (!l || typeof l.name !== "string") return false
+            const name = l.name.toLowerCase()
+            return (
               l.id === c.id ||
-              l.name.toLowerCase() === c.name.toLowerCase() ||
-              l.name.toLowerCase() === c.shortName.toLowerCase()
-          )
+              name === c.name.toLowerCase() ||
+              name === c.shortName.toLowerCase()
+            )
+          })
           return {
             ...c,
             totalMatches: live?.totalMatches ?? 0,

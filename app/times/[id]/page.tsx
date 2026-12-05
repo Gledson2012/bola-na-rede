@@ -12,7 +12,7 @@ import {
   ArrowLeft, Clock, MapPin, Calendar, Star, Share2,
   TrendingUp, Shield, Info, ChevronRight, CheckCircle2
 } from "lucide-react"
-import { cn, formatTime, copyToClipboard } from "@/lib/utils"
+import { cn, formatTime, matchDayLabel, copyToClipboard } from "@/lib/utils"
 
 interface TeamDetailPageProps {
   params: Promise<{ id: string }>
@@ -459,6 +459,7 @@ export default function TeamDetailPage({ params }: TeamDetailPageProps) {
                         </div>
                         <span className="text-[9.5px] text-muted-foreground">
                           {m.competition} · {m.kickoff || formatTime(m.date)}
+                          {matchDayLabel(m) ? ` · ${matchDayLabel(m)}` : ""}
                         </span>
                       </div>
                       <ChevronRight className="h-4 w-4 flex-shrink-0 text-muted-foreground" />

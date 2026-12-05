@@ -109,7 +109,8 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              minLength={6}
+              minLength={8}
+              maxLength={128}
               className="flex-1 bg-transparent outline-none text-sm"
             />
           </label>

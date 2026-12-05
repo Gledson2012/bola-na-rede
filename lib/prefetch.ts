@@ -6,7 +6,13 @@
  */
 
 import { QueryClient } from "@tanstack/react-query"
-import { api, mapApiMatchToMatchDetail } from "@/lib/api"
+import {
+  api,
+  mapApiMatchToMatch,
+  mapApiMatchToMatchDetail,
+  mapApiStandingToStanding,
+  mapApiTeamToTeam,
+} from "@/lib/api"
 import { cacheStrategies } from "@/lib/cache-strategies"
 
 /**
@@ -40,13 +46,17 @@ export async function prefetchTeamDetails(
       queryKey: ["teams", "detail", teamId],
       queryFn: async () => {
         const details = await api.teamDetails(teamId)
-        return details
+        return mapApiTeamToTeam(details)
       },
       staleTime: cacheStrategies.teams.staleTime,
     }),
     queryClient.prefetchQuery({
       queryKey: ["teams", "form", teamId, 5],
-      queryFn: () => api.teamForm(teamId, 5).catch(() => []),
+      queryFn: () =>
+        api
+          .teamForm(teamId, 5)
+          .then((matches) => matches.map(mapApiMatchToMatch))
+          .catch(() => []),
       staleTime: cacheStrategies.teamForm.staleTime,
     }),
   ])
@@ -62,7 +72,10 @@ export async function prefetchCompetitionTable(
 ) {
   await queryClient.prefetchQuery({
     queryKey: ["competitions", "table", competitionId],
-    queryFn: () => api.competitionTable(competitionId),
+    queryFn: () =>
+      api
+        .competitionTable(competitionId)
+        .then((rows) => rows.map(mapApiStandingToStanding)),
     staleTime: cacheStrategies.competitionTable.staleTime,
   })
 }

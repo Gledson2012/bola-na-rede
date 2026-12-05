@@ -87,6 +87,12 @@ export interface Match {
   status: MatchStatus
   minute: number | null
   date: string
+  /**
+   * `true` quando `date` é a data de calendário real (API ou enriquecimento).
+   * `false` = data fabricada com "hoje" (a API não forneceu): é hora de
+   * partida, não dia real — nada pode ser ordenado ou contado por ela.
+   */
+  dateIsReal: boolean
   competition: string
   competitionLogo?: string
   competitionCountry?: string

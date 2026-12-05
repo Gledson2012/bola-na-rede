@@ -12,11 +12,29 @@
  * referencia os chunks novos. Só os arquivos com hash são servidos do cache.
  */
 
-const VERSION = "2"
+const VERSION = "3"
 const STATIC_CACHE = `bnr-static-${VERSION}`
 const OFFLINE_CACHE = `bnr-offline-${VERSION}`
+const API_CACHE = "bnr-api-cache"
 const OFFLINE_URL = "/offline.html"
 const MAX_STATIC_ENTRIES = 120
+const MAX_API_ENTRIES = 60
+
+/**
+ * Só respostas públicas e não personalizadas entram no cache de API.
+ *
+ * A versão anterior guardava todo GET /api/*, incluindo /api/auth/*: depois de
+ * um logout, o service worker podia servir a resposta antiga (com dados do
+ * usuário anterior) e o cache crescia sem limite.
+ */
+function isCacheableApiRequest(request, url) {
+  if (request.cache === "no-store") return false
+  return (
+    url.pathname.startsWith("/api/proxy/") ||
+    url.pathname === "/api/noticias" ||
+    url.pathname === "/api/analise"
+  )
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -104,20 +122,32 @@ self.addEventListener("fetch", (event) => {
     return
   }
 
-  // Cache de respostas da API para uso offline (stale-while-revalidate)
-  const isApiRoute = url.pathname.startsWith("/api/")
-  if (isApiRoute) {
+  // Cache de respostas públicas da API para uso offline
+  // (stale-while-revalidate). Rotas de autenticação/push ficam de fora.
+  if (url.pathname.startsWith("/api/")) {
+    if (!isCacheableApiRequest(request, url)) return
+
     event.respondWith(
-      caches.open("bnr-api-cache").then(async (cache) => {
+      caches.open(API_CACHE).then(async (cache) => {
         const cached = await cache.match(request)
         const fetchPromise = fetch(request)
           .then((response) => {
             if (response.ok) {
-              cache.put(request, response.clone()).catch(() => undefined)
+              cache
+                .put(request, response.clone())
+                .then(() => trimCache(cache, MAX_API_ENTRIES))
+                .catch(() => undefined)
             }
             return response
           })
-          .catch(() => cached || new Response("{}", { status: 503, headers: { "Content-Type": "application/json" } }))
+          .catch(
+            () =>
+              cached ||
+              new Response("{}", {
+                status: 503,
+                headers: { "Content-Type": "application/json" },
+              })
+          )
         return cached || fetchPromise
       })
     )
@@ -150,10 +180,14 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close()
-  const targetUrl = new URL(
-    event.notification.data?.url || "/jogos",
-    self.location.origin
-  )
+
+  // Nunca navega para fora da origem do app, mesmo que o payload do push
+  // traga uma URL absoluta inesperada.
+  const requested = event.notification.data?.url || "/jogos"
+  const targetUrl = new URL(requested, self.location.origin)
+  if (targetUrl.origin !== self.location.origin) {
+    targetUrl.href = new URL("/jogos", self.location.origin).href
+  }
 
   event.waitUntil(
     self.clients

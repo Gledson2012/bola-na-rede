@@ -15,6 +15,11 @@ import {
   localizeNewsCategory,
 } from "@/lib/pt-br"
 import { unwrapApiPayload } from "@/lib/api-envelope"
+import {
+  combineDateAndKickoff,
+  fabricateTodayDate,
+  isCalendarDate,
+} from "@/lib/dates"
 
 const API_BASE = "/api/proxy"
 const REQUEST_TIMEOUT_MS = 15_000
@@ -40,7 +45,12 @@ export function fetchWithTimeout(
 
   const externalSignal = init.signal
   const forwardAbort = () => controller.abort(externalSignal?.reason)
-  externalSignal?.addEventListener("abort", forwardAbort, { once: true })
+  if (externalSignal?.aborted) {
+    // Sinal já cancelado antes do fetch: o listener nunca dispararia.
+    controller.abort(externalSignal.reason)
+  } else {
+    externalSignal?.addEventListener("abort", forwardAbort, { once: true })
+  }
 
   return fetch(input, { ...init, signal: controller.signal }).finally(() => {
     clearTimeout(timer)
@@ -195,7 +205,12 @@ export function mapApiTeamToTeam(t: ApiTeamLike): Team {
     matchesToday: t.matchesToday ?? 0,
     liveMatches: t.liveMatches ?? 0,
     description: t.description || undefined,
-    founded: typeof t.founded === "number" ? t.founded : undefined,
+    founded:
+      typeof t.founded === "number"
+        ? t.founded
+        : typeof t.founded === "string" && /^\d{4}$/.test(t.founded)
+          ? Number(t.founded)
+          : undefined,
     badge: t.badge || undefined,
     venue: parseVenue(t.venue),
   }
@@ -205,31 +220,30 @@ export function mapApiTeamToTeam(t: ApiTeamLike): Team {
  * Constrói a data ISO de uma partida.
  *
  * A API agora fornece a data real no campo `date` ("YYYY-MM-DD"). Quando
- * disponível, usamos essa data com o horário do `kickoff`. Caso contrário,
- * fabricamos com "hoje" (comportamento anterior) — a API pode não fornecer
- * data em todos os endpoints.
+ * disponível e válida (de calendário), usamos essa data com o horário do
+ * `kickoff`.
+ *
+ * Se não vier, fabricamos com "hoje" no fuso do app — mas isso **não** é uma
+ * data de calendário confiável: uma partida de ontem ficaria marcada como
+ * hoje (e atrás disso mora a inconsistência em `history.ts`, que guarda
+ * `playedOn` separado). O sinal é propagado em `Match.dateIsReal` para a UI
+ * não tratar a data fabricada como real.
  */
-function buildMatchDate(kickoff?: string, realDate?: string): string {
-  if (realDate && /^\d{4}-\d{2}-\d{2}$/.test(realDate)) {
-    const [year, month, day] = realDate.split("-").map(Number)
-    const [hours, minutes] = kickoff?.split(":").map(Number) ?? []
-    const matchDate = new Date(Date.UTC(year, month - 1, day))
-    matchDate.setUTCHours(
-      isNaN(hours ?? NaN) ? 12 : hours!,
-      isNaN(minutes ?? NaN) ? 0 : minutes!,
-      0,
-      0
-    )
-    return matchDate.toISOString()
+function buildMatchDate(
+  kickoff?: string,
+  realDate?: string
+): { iso: string; isReal: boolean } {
+  if (realDate && isCalendarDate(realDate)) {
+    return {
+      iso: combineDateAndKickoff(realDate, kickoff),
+      isReal: true,
+    }
   }
 
-  // Fallback: fabrica com "hoje" (comportamento anterior)
-  const today = new Date()
-  if (!kickoff) return today.toISOString()
-  const [hours, minutes] = kickoff.split(":").map(Number)
-  const matchDate = new Date(today)
-  matchDate.setUTCHours(isNaN(hours) ? 12 : hours, isNaN(minutes) ? 0 : minutes, 0, 0)
-  return matchDate.toISOString()
+  return {
+    iso: fabricateTodayDate(kickoff),
+    isReal: false,
+  }
 }
 
 /**
@@ -242,6 +256,7 @@ function toMatchMinute(seconds?: number | null): number | null {
 }
 
 export function mapApiMatchToMatch(m: ApiMatch): Match {
+  const built = buildMatchDate(m.kickoff, m.date)
   return {
     id: m.id,
     homeTeam: mapApiTeamToTeam(m.home),
@@ -250,7 +265,8 @@ export function mapApiMatchToMatch(m: ApiMatch): Match {
     awayScore: m.awayScore,
     status: m.status,
     minute: toMatchMinute(m.minute),
-    date: buildMatchDate(m.kickoff, m.date),
+    date: built.iso,
+    dateIsReal: built.isReal,
     competition: localizeCompetition(m.competition),
     competitionCountry: localizeCountry(m.competitionCountry),
     competitionId: m.competitionId,
@@ -265,28 +281,19 @@ export function mapApiMatchToMatch(m: ApiMatch): Match {
  * Se a fonte não estiver configurada ou falhar, usa a data de hoje (fallback).
  */
 export async function mapApiMatchToMatchAsync(m: ApiMatch): Promise<Match> {
-  // Se a API fornece data real, usa-a diretamente
-  if (m.date && /^\d{4}-\d{2}-\d{2}$/.test(m.date)) {
+  // Se a API fornece data real válida, usa-a diretamente
+  if (m.date && isCalendarDate(m.date)) {
     return mapApiMatchToMatch(m)
   }
 
   // Caso contrário, tenta enriquecimento externo
   const { buildEnrichedMatchDate } = await import("@/lib/date-enrichment")
-  const date = await buildEnrichedMatchDate(m.id, m.kickoff)
+  const enriched = await buildEnrichedMatchDate(m.id, m.kickoff)
+  const base = mapApiMatchToMatch(m)
   return {
-    id: m.id,
-    homeTeam: mapApiTeamToTeam(m.home),
-    awayTeam: mapApiTeamToTeam(m.away),
-    homeScore: m.homeScore,
-    awayScore: m.awayScore,
-    status: m.status,
-    minute: toMatchMinute(m.minute),
-    date,
-    competition: localizeCompetition(m.competition),
-    competitionCountry: localizeCountry(m.competitionCountry),
-    competitionId: m.competitionId,
-    venue: m.venue,
-    kickoff: m.kickoff,
+    ...base,
+    date: enriched.iso,
+    dateIsReal: enriched.isReal,
   }
 }
 

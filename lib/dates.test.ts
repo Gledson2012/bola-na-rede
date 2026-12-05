@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { APP_TIME_ZONE, shiftDate, todayInTimeZone } from "@/lib/dates"
+import {
+  APP_TIME_ZONE,
+  calendarDateOfIso,
+  isCalendarDate,
+  shiftDate,
+  todayInTimeZone,
+} from "@/lib/dates"
 
 describe("todayInTimeZone", () => {
   it("usa o fuso de Brasília, não UTC", () => {
@@ -35,5 +41,42 @@ describe("shiftDate", () => {
   it("atravessa anos bissextos", () => {
     expect(shiftDate("2028-02-28", 1)).toBe("2028-02-29")
     expect(shiftDate("2028-02-29", 1)).toBe("2028-03-01")
+  })
+})
+
+describe("isCalendarDate", () => {
+  it("aceita datas que existem de fato", () => {
+    expect(isCalendarDate("2026-02-28")).toBe(true)
+    expect(isCalendarDate("2028-02-29")).toBe(true)
+    expect(isCalendarDate("2026-12-31")).toBe(true)
+  })
+
+  it("recusa datas que o Date avançaria para outro mês", () => {
+    expect(isCalendarDate("2026-02-31")).toBe(false)
+    expect(isCalendarDate("2026-04-31")).toBe(false)
+    expect(isCalendarDate("2026-13-01")).toBe(false)
+    expect(isCalendarDate("2026-00-10")).toBe(false)
+  })
+
+  it("recusa formato inválido em vez de adivinhar", () => {
+    expect(isCalendarDate("2026-2-3")).toBe(false)
+    expect(isCalendarDate("2026-02-03T15:00:00.000Z")).toBe(false)
+    expect(isCalendarDate("03/02/2026")).toBe(false)
+    expect(isCalendarDate("")).toBe(false)
+  })
+})
+
+describe("calendarDateOfIso", () => {
+  it("extrai o dia da parte da data", () => {
+    expect(calendarDateOfIso("2026-11-17T21:00:00.000Z")).toBe("2026-11-17")
+  })
+
+  it("não aceita data inexistente disfarçada de ISO", () => {
+    expect(calendarDateOfIso("2026-02-31T21:00:00.000Z")).toBeNull()
+  })
+
+  it("devolve null para string inválida", () => {
+    expect(calendarDateOfIso("hoje")).toBeNull()
+    expect(calendarDateOfIso("")).toBeNull()
   })
 })

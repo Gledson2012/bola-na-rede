@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { fetchWithTimeout } from "@/lib/api"
-import { extractToken } from "@/lib/auth"
 
 /**
  * Teto por lista.
@@ -83,8 +82,22 @@ export const useFavoritesStore = create<FavoritesState>()(
         }
       },
       logout: () => {
-        localStorage.removeItem("auth_token")
-        localStorage.removeItem("auth_user")
+        const token = get().token
+        if (token) {
+          // Revoga a sessão no servidor antes de esquecer o token local.
+          void fetchWithTimeout("/api/auth/logout", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}` },
+          }).catch(() => undefined)
+        }
+
+        try {
+          localStorage.removeItem("auth_token")
+          localStorage.removeItem("auth_user")
+        } catch {
+          // localStorage bloqueado: o estado em memória já foi limpo.
+        }
+
         set({ user: null, token: null, favorites: [], pinnedMatches: [], reminders: [], pinnedLeagues: [] })
       },
       syncFavorites: async () => {
@@ -127,6 +140,17 @@ export const useFavoritesStore = create<FavoritesState>()(
       // Avoid server/client hydration mismatches: rehydrate after mount
       skipHydration: true,
       version: 1,
+      /**
+       * Só as listas vão para o localStorage. `user` e `token` ficariam
+       * duplicados (o login já os guarda em `auth_token`/`auth_user`) e um
+       * token persistido a mais é superfície desnecessária para XSS.
+       */
+      partialize: (state) => ({
+        favorites: state.favorites,
+        pinnedMatches: state.pinnedMatches,
+        reminders: state.reminders,
+        pinnedLeagues: state.pinnedLeagues,
+      }),
       /**
        * Sem `version`, um formato antigo (ou corrompido) no `localStorage`
        * entrava direto no estado. Aqui qualquer versão é limpa e normalizada.
@@ -193,13 +217,14 @@ export function useIsPinnedLeague(leagueName: string): boolean {
 }
 
 export function useAuth() {
-  return useFavoritesStore((state) => ({
-    user: state.user,
-    token: state.token,
-    isAuthenticated: !!state.user,
-    setUser: state.setUser,
-    logout: state.logout,
-  }))
+  // Seletores individuais: devolver um objeto novo dentro do seletor faria o
+  // useSyncExternalStore do Zustand re-renderizar em loop.
+  const user = useFavoritesStore((state) => state.user)
+  const token = useFavoritesStore((state) => state.token)
+  const setUser = useFavoritesStore((state) => state.setUser)
+  const logout = useFavoritesStore((state) => state.logout)
+
+  return { user, token, isAuthenticated: !!user, setUser, logout }
 }
 
 export type ThemeMode = "system" | "light" | "dark"

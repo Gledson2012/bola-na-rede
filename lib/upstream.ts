@@ -52,9 +52,48 @@ interface CacheEntry<T> {
 /** Cache em memória compartilhado por instância do serverless. */
 const memoryCache = new Map<string, CacheEntry<unknown>>()
 
+/** Teto de entradas: o cache é um alívio de indisponibilidade, não um banco. */
+const MAX_MEMORY_CACHE_ENTRIES = 200
+
 /** Chave de cache baseada no caminho da requisição. */
 function cacheKey(path: string): string {
   return `upstream:${path}`
+}
+
+/**
+ * Lê do cache de fallback respeitando o TTL.
+ *
+ * Antes a expiração era gravada mas nunca consultada: uma falha de API servia
+ * dados de qualquer idade para sempre e o Map crescia sem limite.
+ */
+function readMemoryCache<T>(path: string): T | null {
+  const key = cacheKey(path)
+  const cached = memoryCache.get(key)
+  if (!cached) return null
+
+  if (cached.expiry <= Date.now()) {
+    memoryCache.delete(key)
+    return null
+  }
+
+  return cached.data as T
+}
+
+/** Grava no cache com TTL e descarta as entradas mais antigas no teto. */
+function writeMemoryCache(path: string, data: unknown, ttlSeconds: number): void {
+  const key = cacheKey(path)
+  // Reinsere no fim para o Map se comportar como fila LRU aproximada.
+  memoryCache.delete(key)
+  memoryCache.set(key, {
+    data,
+    expiry: Date.now() + ttlSeconds * 1000,
+  })
+
+  while (memoryCache.size > MAX_MEMORY_CACHE_ENTRIES) {
+    const oldest = memoryCache.keys().next()
+    if (oldest.done) break
+    memoryCache.delete(oldest.value)
+  }
 }
 
 /** TTL padrão do cache de fallback (5 minutos). */
@@ -91,20 +130,17 @@ export async function getUpstreamJson<T>(
 
       const data = unwrapApiPayload<T>(await response.json())
 
-      memoryCache.set(cacheKey(path), {
-        data,
-        expiry: Date.now() + fallbackTtlSeconds * 1000,
-      })
+      writeMemoryCache(path, data, fallbackTtlSeconds)
 
       return data
     } catch (error) {
       // Fallback para cache se ISR falhar
-      const cached = memoryCache.get(cacheKey(path))
-      if (cached) {
+      const cached = readMemoryCache<T>(path)
+      if (cached !== null) {
         console.warn(
           `[upstream] ISR falhou para ${path}; servindo do cache de fallback`
         )
-        return cached.data as T
+        return cached
       }
       throw error
     }
@@ -114,20 +150,17 @@ export async function getUpstreamJson<T>(
   try {
     const data = await fetchWithFailover<T>(path, { timeoutMs })
 
-    memoryCache.set(cacheKey(path), {
-      data,
-      expiry: Date.now() + fallbackTtlSeconds * 1000,
-    })
+    writeMemoryCache(path, data, fallbackTtlSeconds)
 
     return data
   } catch (error) {
     // Todas as fontes falharam: tenta servir do cache de fallback
-    const cached = memoryCache.get(cacheKey(path))
-    if (cached) {
+    const cached = readMemoryCache<T>(path)
+    if (cached !== null) {
       console.warn(
         `[upstream] Todas as fontes indisponíveis para ${path}; servindo do cache de fallback`
       )
-      return cached.data as T
+      return cached
     }
     throw error
   }

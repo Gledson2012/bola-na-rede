@@ -60,70 +60,86 @@ export function initWebVitals(): void {
 
 /**
  * Observa métricas de performance usando PerformanceObserver.
- * O callback recebe entradas com { name, value, rating? }.
+ *
+ * Os valores são acumulados e enviados uma única vez (ao esconder/sair da
+ * página): antes, cada entrada do observer disparava um evento novo — dezenas
+ * de eventos de LCP por página, sempre com o mesmo nome.
  */
 function observeVitals(callback: (entry: { name: VitalName; value: number }) => void): void {
-  if (!("PerformanceObserver" in window)) return
+  if (!("PerformanceObserver" in window) || typeof document === "undefined") return
 
-  // Largest Contentful Paint
-  try {
-    const lcpObserver = new PerformanceObserver((list) => {
-      const entries = list.getEntries()
-      const last = entries[entries.length - 1] as PerformanceEntry & { startTime: number }
-      if (last) {
-        callback({ name: "LCP", value: last.startTime })
-      }
-    })
-    lcpObserver.observe({ entryTypes: ["largest-contentful-paint"] })
-  } catch {
-    // LCP não suportado neste navegador
+  const values: Partial<Record<VitalName, number>> = {}
+  const observers: PerformanceObserver[] = []
+
+  const observe = (
+    entryTypes: string[],
+    onEntries: (entries: PerformanceEntryList) => void
+  ) => {
+    try {
+      const observer = new PerformanceObserver((list) => onEntries(list.getEntries()))
+      observer.observe({ entryTypes })
+      observers.push(observer)
+    } catch {
+      // Tipo de entrada não suportado neste navegador.
+    }
   }
 
-  // Cumulative Layout Shift
-  try {
-    let clsValue = 0
-    const clsObserver = new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) {
-        const e = entry as PerformanceEntry & { hadRecentInput?: boolean; value?: number }
-        if (!e.hadRecentInput) {
-          clsValue += e.value ?? 0
-        }
-      }
-      callback({ name: "CLS", value: clsValue })
-    })
-    clsObserver.observe({ entryTypes: ["layout-shift"] })
-  } catch {
-    // CLS não suportado
-  }
+  // Largest Contentful Paint: interessa o maior (último) candidato.
+  observe(["largest-contentful-paint"], (entries) => {
+    const last = entries[entries.length - 1]
+    if (last) values.LCP = last.startTime
+  })
 
-  // Interaction to Next Paint (sucessor do FID)
-  try {
-    const inpObserver = new PerformanceObserver((list) => {
-      const entries = list.getEntries()
-      const last = entries[entries.length - 1] as PerformanceEntry & { startTime: number; processingStart?: number }
-      if (last) {
-        const value = last.processingStart
-          ? last.processingStart - last.startTime
-          : last.startTime
-        callback({ name: "INP", value })
+  // Cumulative Layout Shift: soma dos deslocamentos sem entrada do usuário.
+  observe(["layout-shift"], (entries) => {
+    for (const entry of entries) {
+      const shift = entry as PerformanceEntry & {
+        hadRecentInput?: boolean
+        value?: number
       }
-    })
-    inpObserver.observe({ entryTypes: ["event"] })
-  } catch {
-    // INP não suportado
-  }
-
-  // Time to First Byte (via navigation timing)
-  try {
-    if ("performance" in window) {
-      const nav = performance.getEntriesByType("navigation")[0] as
-        | PerformanceNavigationTiming
-        | undefined
-      if (nav) {
-        callback({ name: "TTFB", value: nav.responseStart - nav.requestStart })
+      if (!shift.hadRecentInput) {
+        values.CLS = (values.CLS ?? 0) + (shift.value ?? 0)
       }
     }
-  } catch {
-    // TTFB não disponível
+  })
+
+  // Interaction to Next Paint (sucessor do FID): pior interação observada.
+  observe(["event"], (entries) => {
+    const last = entries[entries.length - 1] as
+      | (PerformanceEntry & { processingStart?: number; duration?: number })
+      | undefined
+    if (!last) return
+    const duration = last.processingStart
+      ? last.processingStart - last.startTime
+      : (last.duration ?? 0)
+    values.INP = Math.max(values.INP ?? 0, duration)
+  })
+
+  // Time to First Byte (via navigation timing).
+  const nav = performance.getEntriesByType("navigation")[0] as
+    | PerformanceNavigationTiming
+    | undefined
+  if (nav) values.TTFB = nav.responseStart - nav.requestStart
+
+  let flushed = false
+  const flush = () => {
+    if (flushed) return
+    flushed = true
+
+    for (const name of ["LCP", "CLS", "INP", "TTFB"] as VitalName[]) {
+      const value = values[name]
+      if (value !== undefined) callback({ name, value })
+    }
+
+    observers.forEach((observer) => observer.disconnect())
+    document.removeEventListener("visibilitychange", onVisibilityChange)
+    window.removeEventListener("pagehide", flush)
   }
+
+  const onVisibilityChange = () => {
+    if (document.visibilityState === "hidden") flush()
+  }
+
+  document.addEventListener("visibilitychange", onVisibilityChange)
+  window.addEventListener("pagehide", flush)
 }

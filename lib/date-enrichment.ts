@@ -13,6 +13,11 @@
  */
 
 import { fetchWithTimeout } from "@/lib/api"
+import {
+  combineDateAndKickoff,
+  fabricateTodayDate,
+  isCalendarDate,
+} from "@/lib/dates"
 
 export interface DateEnrichmentSource {
   /** URL base da fonte de enriquecimento. */
@@ -29,6 +34,23 @@ const CACHE_TTL_MS = 60 * 60 * 1000
 
 /** Timestamps de expiração por matchId. */
 const cacheExpiry = new Map<string, number>()
+
+/** Teto do cache em memória (uma entrada por partida já vista). */
+const MAX_CACHE_ENTRIES = 1000
+
+/** Grava no cache podando entradas vencidas/excedentes. */
+function storeEnrichedDate(matchId: string, date: string): void {
+  enrichedDates.delete(matchId)
+  enrichedDates.set(matchId, date)
+  cacheExpiry.set(matchId, Date.now() + CACHE_TTL_MS)
+
+  while (enrichedDates.size > MAX_CACHE_ENTRIES) {
+    const oldest = enrichedDates.keys().next()
+    if (oldest.done) break
+    enrichedDates.delete(oldest.value)
+    cacheExpiry.delete(oldest.value)
+  }
+}
 
 /**
  * Configura a fonte de enriquecimento a partir de variáveis de ambiente.
@@ -56,6 +78,10 @@ export async function fetchEnrichedDate(
   if (cached && expiry && Date.now() < expiry) {
     return cached
   }
+  if (cached) {
+    enrichedDates.delete(matchId)
+    cacheExpiry.delete(matchId)
+  }
 
   try {
     const response = await fetchWithTimeout(
@@ -68,9 +94,10 @@ export async function fetchEnrichedDate(
 
     const data = (await response.json()) as { date?: string; match?: { date?: string } }
     const date = data.date || data.match?.date
-    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      enrichedDates.set(matchId, date)
-      cacheExpiry.set(matchId, Date.now() + CACHE_TTL_MS)
+    // Valida o calendário: "2026-02-31" passaria no regex e contaminaria a
+    // data da partida com um dia que não existe.
+    if (date && isCalendarDate(date)) {
+      storeEnrichedDate(matchId, date)
       return date
     }
     return null
@@ -104,12 +131,14 @@ export async function fetchEnrichedDates(
  *
  * @param matchId - ID da partida
  * @param kickoff - Horário no formato "HH:MM"
- * @returns Data ISO no formato "YYYY-MM-DDTHH:MM:SS.000Z"
+ * @returns Data ISO no formato "YYYY-MM-DDTHH:MM:SS.000Z" e se ela é real
+ *          (`true` quando veio da fonte de enriquecimento; `false` quando a
+ *          data é fabricada com "hoje").
  */
 export async function buildEnrichedMatchDate(
   matchId: string,
   kickoff?: string
-): Promise<string> {
+): Promise<{ iso: string; isReal: boolean }> {
   const source = getDateEnrichmentSource()
   let dateStr: string | null = null
 
@@ -118,30 +147,13 @@ export async function buildEnrichedMatchDate(
   }
 
   if (!dateStr) {
-    // Fallback: usa a data de hoje (comportamento anterior)
-    const today = new Date()
-    const [hours, minutes] = kickoff?.split(":").map(Number) ?? []
-    const matchDate = new Date(today)
-    matchDate.setUTCHours(
-      isNaN(hours ?? NaN) ? 12 : hours!,
-      isNaN(minutes ?? NaN) ? 0 : minutes!,
-      0,
-      0
-    )
-    return matchDate.toISOString()
+    return { iso: fabricateTodayDate(kickoff), isReal: false }
   }
 
-  // Usa a data enriquecida
-  const [year, month, day] = dateStr.split("-").map(Number)
-  const [hours, minutes] = kickoff?.split(":").map(Number) ?? []
-  const matchDate = new Date(Date.UTC(year, month - 1, day))
-  matchDate.setUTCHours(
-    isNaN(hours ?? NaN) ? 12 : hours!,
-    isNaN(minutes ?? NaN) ? 0 : minutes!,
-    0,
-    0
-  )
-  return matchDate.toISOString()
+  return {
+    iso: combineDateAndKickoff(dateStr, kickoff),
+    isReal: true,
+  }
 }
 
 /**

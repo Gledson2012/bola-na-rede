@@ -51,6 +51,44 @@ export function formatShortDateTime(iso: string, now = new Date()): string {
   return `${day} · ${time}`
 }
 
+/** Rótulo do dia: "Hoje", "Amanhã", "Ontem" ou a data curta. */
+export function dayLabel(date: Date, now: Date = new Date()): string {
+  const start = (d: Date) =>
+    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const diff = Math.round((start(date) - start(now)) / 86_400_000)
+
+  if (diff === 0) return "Hoje"
+  if (diff === 1) return "Amanhã"
+  if (diff === -1) return "Ontem"
+  return date.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })
+}
+
+/**
+ * Rotulo do horário da partida para exibição.
+ *
+ * `dateIsReal === false` significa que a data foi fabricada com "hoje" (a API
+ * não informou o dia): o horário é real, o dia não. Expor "Hoje" ali seria
+ * afirmar um fato que não sabemos — por isso devolve `undefined` e o chamador
+ * decide como rotular.
+ */
+export function matchDayLabel(
+  match: { date: string; dateIsReal: boolean },
+  now: Date = new Date()
+): string | undefined {
+  if (!match.dateIsReal) return undefined
+  const date = new Date(match.date)
+  if (Number.isNaN(date.getTime())) return undefined
+  return dayLabel(date, now)
+}
+
+/** Rotulo seguro para o rol de "hoje" na UI: cai para a data se não for real. */
+export function matchDayLabelOrDate(
+  match: { date: string; dateIsReal: boolean },
+  now: Date = new Date()
+): string {
+  return matchDayLabel(match, now) ?? match.date.slice(0, 10)
+}
+
 /** Formata uma probabilidade (0–1) como porcentagem: "62,4%". */
 export function percent(value: number): string {
   if (!Number.isFinite(value)) return "—"

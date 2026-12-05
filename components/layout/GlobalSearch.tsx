@@ -11,7 +11,9 @@ export function GlobalSearch() {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
   const inputRef = useRef<HTMLInputElement>(null)
-  const { data: teams = [] } = useTeams()
+  // A lista de times só é buscada quando a busca abre: antes, todo carregamento
+  // do app pagava a requisição mesmo sem o usuário usar o campo.
+  const { data: teams = [] } = useTeams(open)
 
   useEffect(() => {
     if (!open) return

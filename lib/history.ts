@@ -3,7 +3,7 @@ import { mapApiMatchToMatch } from "@/lib/api"
 import type { ApiMatch } from "@/types"
 import { getUpstreamJson } from "@/lib/upstream"
 import { mapWithConcurrency } from "@/lib/concurrency"
-import { shiftDate, todayInTimeZone } from "@/lib/dates"
+import { calendarDateOfIso, shiftDate, todayInTimeZone } from "@/lib/dates"
 
 // `shiftDate` nasceu aqui e é reexportado para não quebrar quem já importa de
 // `@/lib/history`; a implementação vive em `@/lib/dates`, junto do fuso.
@@ -152,7 +152,9 @@ export async function fetchHistory(
       // usa a data da janela (comportamento anterior).
       const datedMatches = matches.map((match) => ({
         match,
-        playedOn: match.date ? match.date.slice(0, 10) : date,
+        playedOn: match.dateIsReal
+          ? calendarDateOfIso(match.date) ?? date
+          : date,
       }))
       return { date, matches: datedMatches, unavailable: false }
     } catch (error) {
@@ -161,18 +163,24 @@ export async function fetchHistory(
     }
   })
 
-  const seen = new Set<string>()
+  const seen = new Map<string, number>()
   const matches: DatedMatch[] = []
 
-  for (const { date, matches: dayMatches } of daily) {
+  for (const { matches: dayMatches } of daily) {
     for (const datedMatch of dayMatches) {
       const match = datedMatch.match
-      // A mesma partida pode aparecer em mais de um dia: mantém a primeira.
-      if (seen.has(match.id)) continue
-      seen.add(match.id)
-      // Usa a data real da partida quando disponível; caso contrário,
-      // usa a data da janela (comportamento anterior).
-      matches.push({ match, playedOn: datedMatch.playedOn })
+      const existingIndex = seen.get(match.id)
+      if (existingIndex !== undefined) {
+        // A mesma partida pode aparecer em mais de um dia. Prefere a
+        // ocorrência com data real da API; a da janela é só um palpite.
+        const existing = matches[existingIndex]
+        if (!existing.match.dateIsReal && match.dateIsReal) {
+          matches[existingIndex] = datedMatch
+        }
+        continue
+      }
+      seen.set(match.id, matches.length)
+      matches.push(datedMatch)
     }
   }
 

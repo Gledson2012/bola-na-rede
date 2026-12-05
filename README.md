@@ -128,9 +128,12 @@ As notificações exigem navegador com suporte a Service Worker/Push API e permi
 do usuário. A execução agendada pode atrasar e o provedor gratuito de IA tem
 limites; por isso, nenhum alerta deve ser tratado como instantâneo ou garantido.
 
-> Limitações conhecidas da API: ela informa apenas o horário do jogo (sem data),
-> reporta o minuto da partida em **segundos** (convertido em `lib/api.ts`) e não
-> fornece estatísticas, escalações ou histórico de confrontos.
+> Limitações conhecidas da API: ela pode informar apenas o horário do jogo
+> (sem data) — nesse caso a data fica fabricada com "hoje" e marcada como tal
+> (`Match.dateIsReal === false`), e nada pode ser ordenado por ela; o histórico
+> (`/matches?date=`) continua sendo a fonte do dia real. Também reporta o
+> minuto da partida em **segundos** (convertido em `lib/api.ts`) e não fornece
+> estatísticas, escalações ou histórico de confrontos.
 
 ## ▶️ Como rodar
 

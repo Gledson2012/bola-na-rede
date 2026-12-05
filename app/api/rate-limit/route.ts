@@ -2,13 +2,16 @@ import { NextRequest, NextResponse } from "next/server"
 import { checkRateLimit, clientKey } from "@/lib/rate-limit"
 
 /**
- * Endpoint para testar rate limiting.
+ * Endpoint de diagnóstico do rate limit.
  *
- * GET /api/rate-limit
- *
- * Retorna informações sobre o limite de taxa do IP requisitante.
+ * Só existe fora de produção: em produção expunha um contador Redis por IP e
+ * não tinha uso legítimo.
  */
 export async function GET(request: NextRequest) {
+  if (process.env.NODE_ENV === "production") {
+    return NextResponse.json({ error: "Not found." }, { status: 404 })
+  }
+
   try {
     const ip = clientKey(request.headers)
 

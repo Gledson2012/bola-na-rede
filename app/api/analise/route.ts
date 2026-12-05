@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server"
+import { NextRequest, NextResponse } from "next/server"
 import {
   mapApiMatchToMatch,
   mapApiMatchToMatchDetail,
@@ -6,6 +6,7 @@ import {
   type ApiMatchDetails,
   type ApiStanding,
 } from "@/lib/api"
+import { checkRateLimit, clientKey } from "@/lib/rate-limit"
 import { getCompetitionMeta } from "@/lib/competitions"
 import { fetchHistory, historyDateRange, recentFormForTeam } from "@/lib/history"
 import { getUpstreamJson } from "@/lib/upstream"
@@ -28,8 +29,22 @@ export const maxDuration = 60
 
 /** Janela de histórico usada para reconstruir a forma recente dos times. */
 const HISTORY_DAYS = 14
+/** O cálculo varre várias competições e dias de histórico: limita o abuso. */
+const RATE_LIMIT = { limit: 20, windowSeconds: 60 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const limit = await checkRateLimit(
+    `analise:${clientKey(request.headers)}`,
+    RATE_LIMIT.limit,
+    RATE_LIMIT.windowSeconds
+  )
+  if (limit.limited) {
+    return NextResponse.json(
+      { error: "Muitas solicitações. Tente novamente em instantes." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfter || 60) } }
+    )
+  }
+
   const start = performance.now()
   try {
     const rawMatches = await getUpstreamJson<ApiMatch[]>("/matches/global", {

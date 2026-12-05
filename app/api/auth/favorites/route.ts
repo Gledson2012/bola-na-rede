@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server"
-import { extractToken, verifyToken } from "@/lib/auth"
+import { extractToken, isSessionActive, verifyToken } from "@/lib/auth"
 import { hasRedisConfiguration, redisCommand } from "@/lib/live-monitor-storage"
 
 export const dynamic = "force-dynamic"
 
 const FAVORITES_TTL_SECONDS = 7 * 24 * 60 * 60
+/** Teto por lista sincronizada (mesmo limite do estado local). */
+const MAX_ITEMS = 500
+/** Teto de tamanho de cada id, para não gravar conteúdo arbitrário no Redis. */
+const MAX_ID_LENGTH = 200
 
 /** Chave Redis para os favoritos de um usuário. */
 function favoritesKey(userId: string): string {
@@ -26,7 +30,24 @@ async function authorize(request: NextRequest): Promise<{ userId: string } | Nex
   if (!payload) {
     return NextResponse.json({ error: "Token inválido ou expirado." }, { status: 401 })
   }
+  if (!(await isSessionActive(token))) {
+    return NextResponse.json({ error: "Sessão encerrada." }, { status: 401 })
+  }
   return { userId: payload.userId }
+}
+
+/** Normaliza uma lista vinda do cliente: só strings curtas, sem duplicatas, com teto. */
+function normalizeIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const unique = new Set<string>()
+  for (const item of value) {
+    if (typeof item !== "string") continue
+    const id = item.trim()
+    if (!id || id.length > MAX_ID_LENGTH) continue
+    unique.add(id)
+    if (unique.size >= MAX_ITEMS) break
+  }
+  return Array.from(unique)
 }
 
 export async function GET(request: NextRequest) {
@@ -82,10 +103,10 @@ export async function POST(request: NextRequest) {
   }
 
   const payload = JSON.stringify({
-    favorites: Array.isArray(favorites) ? favorites : [],
-    pinnedMatches: Array.isArray(pinnedMatches) ? pinnedMatches : [],
-    reminders: Array.isArray(reminders) ? reminders : [],
-    pinnedLeagues: Array.isArray(pinnedLeagues) ? pinnedLeagues : [],
+    favorites: normalizeIds(favorites),
+    pinnedMatches: normalizeIds(pinnedMatches),
+    reminders: normalizeIds(reminders),
+    pinnedLeagues: normalizeIds(pinnedLeagues),
   })
 
   try {

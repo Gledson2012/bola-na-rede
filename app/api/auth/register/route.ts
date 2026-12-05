@@ -6,7 +6,9 @@ import {
   registerSession,
   getUserIdByEmail,
   hashPassword,
+  EmailTakenError,
 } from "@/lib/auth"
+import { hasRedisConfiguration } from "@/lib/live-monitor-storage"
 import { checkRateLimit, clientKey } from "@/lib/rate-limit"
 
 export const dynamic = "force-dynamic"
@@ -47,11 +49,21 @@ export async function POST(request: NextRequest) {
   if (!email || !name || !password) {
     return NextResponse.json({ error: "E-mail, nome e senha são obrigatórios." }, { status: 400 })
   }
+  if (email.length > 254 || name.length > 80 || password.length > 128) {
+    return NextResponse.json({ error: "Dados de cadastro muito longos." }, { status: 400 })
+  }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: "E-mail inválido." }, { status: 400 })
   }
-  if (password.length < 6) {
-    return NextResponse.json({ error: "A senha deve ter pelo menos 6 caracteres." }, { status: 400 })
+  if (password.length < 8) {
+    return NextResponse.json({ error: "A senha deve ter pelo menos 8 caracteres." }, { status: 400 })
+  }
+
+  if (!hasRedisConfiguration()) {
+    return NextResponse.json(
+      { error: "Cadastro indisponível no momento. Tente novamente mais tarde." },
+      { status: 503 }
+    )
   }
 
   const existingUserId = await getUserIdByEmail(email)
@@ -74,6 +86,9 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     )
   } catch (error) {
+    if (error instanceof EmailTakenError) {
+      return NextResponse.json({ error: "E-mail já cadastrado." }, { status: 409 })
+    }
     console.error("[auth/register] falha ao criar usuário:", error)
     return NextResponse.json({ error: "Não foi possível criar o usuário." }, { status: 502 })
   }

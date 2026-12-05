@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server"
+import { NextRequest, NextResponse } from "next/server"
 import { backtestDateRange, runRollingBacktest } from "@/lib/backtest"
 import {
   BACKTEST_CACHE_TTL_SECONDS,
@@ -6,6 +6,7 @@ import {
   writeCachedBacktest,
 } from "@/lib/backtest-cache"
 import { fetchHistory } from "@/lib/history"
+import { checkRateLimit, clientKey } from "@/lib/rate-limit"
 
 export const dynamic = "force-dynamic"
 // A primeira execução busca ~60 dias de partidas e pode passar de 10s.
@@ -28,7 +29,22 @@ let memoryCache: CachedBacktest | null = null
 
 const NO_STORE = { "Cache-Control": "no-store" }
 
-export async function GET() {
+/** A varredura pode levar até 60s: poucas execuções por minuto por IP. */
+const RATE_LIMIT = { limit: 5, windowSeconds: 60 }
+
+export async function GET(request: NextRequest) {
+  const limit = await checkRateLimit(
+    `backtest:${clientKey(request.headers)}`,
+    RATE_LIMIT.limit,
+    RATE_LIMIT.windowSeconds
+  )
+  if (limit.limited) {
+    return NextResponse.json(
+      { error: "Muitas solicitações. Tente novamente em instantes." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfter || 60) } }
+    )
+  }
+
   try {
     if (memoryCache && memoryCache.expiresAt > Date.now()) {
       return NextResponse.json(memoryCache.payload, { headers: NO_STORE })

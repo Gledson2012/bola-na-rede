@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { extractToken, verifyToken, getUser } from "@/lib/auth"
+import { extractToken, isSessionActive, verifyToken, getUser } from "@/lib/auth"
 
 export const dynamic = "force-dynamic"
 
@@ -14,7 +14,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Token inválido ou expirado." }, { status: 401 })
   }
 
-  const user = await getUser(payload.userId)
+  if (!(await isSessionActive(token))) {
+    return NextResponse.json({ error: "Sessão encerrada." }, { status: 401 })
+  }
+
+  const user = await getUser(payload.userId).catch((error) => {
+    console.warn("[auth/me] falha ao consultar o usuário:", error)
+    return null
+  })
   if (!user) {
     return NextResponse.json({ error: "Usuário não encontrado." }, { status: 401 })
   }

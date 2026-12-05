@@ -3,7 +3,7 @@
 import { memo } from "react"
 import Link from "next/link"
 import { Star } from "lucide-react"
-import { cn, formatTime } from "@/lib/utils"
+import { cn, formatTime, matchDayLabel } from "@/lib/utils"
 import type { Match, Team } from "@/types"
 import { useFavoritesStore, useIsPinnedMatch } from "@/lib/store"
 import { TeamLogo } from "@/components/futebol/TeamLogo"
@@ -76,6 +76,9 @@ export const MatchCard = memo(
     const pinned = isPinned || isTeamFavorite
 
     const matchTime = match.kickoff || (match.date ? formatTime(match.date) : "A definir")
+    // "Hoje" só quando a data é real: quando a API não informou o dia, o horário
+    // é conhecido mas o dia não (ver Match.dateIsReal).
+    const day = matchDayLabel(match)
     const homeWinning = hasScore && (match.homeScore ?? 0) > (match.awayScore ?? 0)
     const awayWinning = hasScore && (match.awayScore ?? 0) > (match.homeScore ?? 0)
 
@@ -131,7 +134,7 @@ export const MatchCard = memo(
                   {matchTime}
                 </span>
                 <span className="text-[8px] font-bold uppercase leading-none text-muted-foreground">
-                  Hoje
+                  {day ?? "Data N/D"}
                 </span>
               </>
             )}
@@ -194,6 +197,10 @@ export const MatchCard = memo(
       prev.homeScore === next.homeScore &&
       prev.awayScore === next.awayScore &&
       prev.minute === next.minute &&
+      prev.date === next.date &&
+      prev.dateIsReal === next.dateIsReal &&
+      prev.kickoff === next.kickoff &&
+      prev.competition === next.competition &&
       prevProps.compact === nextProps.compact &&
       prevProps.showCompetition === nextProps.showCompetition
     )

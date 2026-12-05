@@ -6,6 +6,8 @@
  * Todas as chamadas são fire-and-forget: nunca derrubam a UI.
  */
 
+import { track as vercelTrack } from "@vercel/analytics"
+
 type AnalyticsEvent = {
   name: string
   params?: Record<string, string | number | boolean>
@@ -16,7 +18,9 @@ export function trackEvent(event: AnalyticsEvent): void {
   if (typeof window === "undefined") return
 
   try {
-    // Vercel Analytics expõe window.gtag quando integrado
+    // @vercel/analytics é o provedor usado no layout. O gtag continua aceito
+    // para quem integrou o Google Analytics por fora.
+    vercelTrack(event.name, event.params)
     const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag
     if (typeof gtag === "function") {
       gtag("event", event.name, {

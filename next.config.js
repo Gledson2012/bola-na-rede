@@ -11,6 +11,8 @@ const upstreamApi =
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // O Dockerfile publica o servidor a partir de `.next/standalone`.
+  output: "standalone",
   experimental: {
     agentUpgrade: "security",
   },

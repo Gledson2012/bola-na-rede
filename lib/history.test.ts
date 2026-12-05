@@ -28,6 +28,7 @@ function match(overrides: Partial<Match> & { id: string }): Match {
     status: "finished",
     minute: null,
     date: "2026-10-20T15:00:00.000Z",
+    dateIsReal: true,
     competition: "Teste",
     ...overrides,
   }
