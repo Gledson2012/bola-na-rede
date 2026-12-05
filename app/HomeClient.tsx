@@ -4,6 +4,7 @@ import { useMemo } from "react"
 import Link from "next/link"
 import { ErrorBoundary, ErrorFallback } from "@/components/ErrorBoundary"
 import { MatchCard } from "@/components/futebol/MatchCard"
+import { HappeningNow } from "@/components/futebol/HappeningNow"
 import { useDashboardSummary, useRecentMatches, useTodayMatches, useTopScorers, useNews } from "@/lib/queries"
 import { TopScorers } from "@/components/futebol/TopScorers"
 import { NewsCard } from "@/components/futebol/NewsCard"
@@ -245,9 +246,16 @@ export default function HomeClient({ initialSummary, initialRecent }: HomeClient
           )}
         </section>
 
+        {/* Acontecendo agora: lances recentes em frases curtas */}
+        <HappeningNow
+          liveMatches={liveMatches}
+          recentMatches={recent}
+          style={{ animationDelay: "120ms" }}
+        />
+
         {/* Totais do dia */}
         {totals && (
-          <section aria-label="Totais do dia" className="anim-fade-up grid grid-cols-3 gap-2" style={{ animationDelay: "120ms" }}>
+          <section aria-label="Totais do dia" className="anim-fade-up grid grid-cols-3 gap-2" style={{ animationDelay: "180ms" }}>
             <StatTile label="Ao vivo" value={totals.live} tone={totals.live > 0 ? "live" : "default"} />
             <StatTile label="Encerrados" value={totals.finished} tone="primary" />
             <StatTile label="Agendados" value={totals.upcoming} tone="warning" />
@@ -259,7 +267,7 @@ export default function HomeClient({ initialSummary, initialRecent }: HomeClient
 
         {/* Próximos jogos */}
         {upcomingMatches.length > 0 && (
-          <section aria-label="Próximos jogos" className="anim-fade-up space-y-2" style={{ animationDelay: "180ms" }}>
+          <section aria-label="Próximos jogos" className="anim-fade-up space-y-2" style={{ animationDelay: "240ms" }}>
             <div className="flex items-center justify-between px-0.5">
               <h2 className="section-title">
                 <CalendarClock className="h-3 w-3 text-primary" />
@@ -280,7 +288,7 @@ export default function HomeClient({ initialSummary, initialRecent }: HomeClient
 
         {/* Últimos resultados */}
         {recent.length > 0 && (
-          <section aria-label="Últimos resultados" className="anim-fade-up space-y-2" style={{ animationDelay: "240ms" }}>
+          <section aria-label="Últimos resultados" className="anim-fade-up space-y-2" style={{ animationDelay: "300ms" }}>
             <div className="flex items-center justify-between px-0.5">
               <h2 className="section-title">
                 <Trophy className="h-3 w-3 text-primary" />
@@ -301,7 +309,7 @@ export default function HomeClient({ initialSummary, initialRecent }: HomeClient
 
         {/* Destaques: artilharia + notícia */}
         {(topScorers.length > 0 || featuredNews) && (
-          <section aria-label="Destaques" className="anim-fade-up space-y-2" style={{ animationDelay: "300ms" }}>
+          <section aria-label="Destaques" className="anim-fade-up space-y-2" style={{ animationDelay: "360ms" }}>
             <div className="flex items-center justify-between px-0.5">
               <h2 className="section-title">
                 <Medal className="h-3 w-3 text-warning" />
@@ -322,7 +330,7 @@ export default function HomeClient({ initialSummary, initialRecent }: HomeClient
         )}
 
         {/* Atalhos */}
-        <section aria-label="Seções do app" className="anim-fade-up grid grid-cols-5 gap-1.5" style={{ animationDelay: "360ms" }}>
+        <section aria-label="Seções do app" className="anim-fade-up grid grid-cols-5 gap-1.5" style={{ animationDelay: "420ms" }}>
           {QUICK_LINKS.map((link) => {
             const Icon = link.icon
             return (
@@ -341,7 +349,7 @@ export default function HomeClient({ initialSummary, initialRecent }: HomeClient
         </section>
 
         {/* Ligas em destaque */}
-        <section aria-label="Ligas em destaque" className="surface anim-fade-up p-4" style={{ animationDelay: "420ms" }}>
+        <section aria-label="Ligas em destaque" className="surface anim-fade-up p-4" style={{ animationDelay: "480ms" }}>
           <div className="flex items-center justify-between">
             <h3 className="text-[10px] font-black uppercase tracking-[0.12em] text-muted-foreground">
               Ligas em destaque

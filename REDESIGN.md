@@ -137,9 +137,29 @@ de dados continuam iguais.
   cálculos — só apresentação. Sem odds reais: a API não fornece odds de
   casas de apostas, só a odd justa do modelo.
 
+## Acontecendo agora (dez/2026, inspirado no Zunoscore)
+
+- **Nova seção na Home (novo `components/futebol/HappeningNow.tsx` +
+  `components/futebol/happening-now.ts`):** reúne os lances mais recentes
+  do dia em frases curtas em pt-BR — ex.: "Gol do Pedro!", "Cartão
+  amarelo para João (SAN)", "Entra Neymar no FLA" — com minuto, ícone do
+  tipo de lance e o placar atual da partida ao lado.
+- **Fonte só de eventos reais:** com jogo ao vivo, busca o detalhe de até
+  6 partidas em andamento (`/matches/{id}`, atualiza a cada 15 s) e usa
+  os eventos da API (gol, cartão, substituição, pênalti perdido/defendido,
+  VAR). Sem jogo ao vivo, usa os últimos resultados do dia e sinaliza:
+  "Lances de jogos já encerrados hoje — não é ao vivo."
+- **Sem nada inventado:** a API não envia o placar no minuto do lance,
+  então o placar exibido é o placar atual da partida, nunca fabricado.
+  Marcadores como "Início do jogo" e "Intervalo" ficam fora do feed.
+  Sem xG ao vivo, escalações ou H2H — a API não fornece.
+- **Visual:** estilo azul-marinho + dourado mantido; gol ganha destaque
+  dourado e o ponto pulsante vermelho marca os jogos ao vivo. Testes
+  unitários em `components/futebol/happening-now.test.ts`.
+
 ## Pendente (não feito aqui)
 
 - Nenhum commit ou push foi feito: as mudanças estão prontas no clone
-  local, em dia com `origin/main` (`094151b`, CI Node 24).
+  local, em dia com `origin/main` (`8484396`, CI Node 24).
 - `npm run lint`, `npx tsc --noEmit`, `npm test` e `npm run build` foram
   rodados localmente com Node 24 nesta etapa (ver relatório da tarefa).
